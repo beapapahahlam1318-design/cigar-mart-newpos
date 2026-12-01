@@ -4,6 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Cigar Mart - POS</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#5b21b6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon-192.png">  
 <style>
 *{box-sizing:border-box;font-family:system-ui,Arial,sans-serif}
 body{margin:0;background:#f8f8f8;padding-bottom:90px}
@@ -561,6 +566,13 @@ function exportLaporan(){
   var blob=new Blob([txt],{type:'text/plain'}); var url=URL.createObjectURL(blob); var a=document.createElement('a'); a.href=url; a.download='laporan-cigar-mart.txt'; a.click();
 }
 try{render();}catch(e){document.body.innerHTML='<h1 style="padding:20px;font-family:sans-serif">ERROR: '+e.message+'</h1>';}
-</script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js')
+      .then(() => console.log('SW OK'))
+      .catch((e) => console.log('SW gagal', e));
+  });
+}
+</script>  
 </body>
 </html>
