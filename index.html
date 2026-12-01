@@ -10,9 +10,9 @@ body{margin:0;background:#f8f8f8;padding-bottom:90px}
 .top{background:#5b21b6;color:#fff;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10}
 .top b{font-size:18px}
 .top button{background:none;border:none;color:#fff;font-size:22px;cursor:pointer}
-.tanggal-bar{background:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee}
+.tanggal-bar{background:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1px solid #eee}
 .tanggal-bar b{font-size:14px}
-.tanggal-bar span{font-size:12px;background:#ede9fe;color:#5b21b6;padding:5px 10px;border-radius:20px;font-weight:700}
+.tanggal-bar span{font-size:12px;background:#ede9fe;color:#5b21b6;padding:5px 10px;border-radius:20px;font-weight:700;white-space:nowrap}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:14px}
 .card{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 1px 5px rgba(0,0,0,.08)}
 .card img{width:100%;height:130px;object-fit:cover;background:#ffe9b8}
@@ -74,7 +74,16 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #ddd;ma
 </div>
 
 <div id="page-Kasir">
-  <div class="tanggal-bar"><div><b id="tanggalHari">Memuat...</b><br><small id="jamHari" style="color:#888">-</small></div><span id="jmlProdukKasir">0 Produk</span></div>
+  <div class="tanggal-bar">
+    <div>
+      <b id="tanggalHari">Memuat...</b><br>
+      <small id="jamHari" style="color:#888">-</small><br>
+      <input type="date" id="tanggalManual" onchange="gantiTanggal()" style="margin-top:8px;padding:8px;border-radius:8px;border:1px solid #ddd;width:auto;max-width:180px">
+      <br><small style="color:#888">Tap tanggal untuk ubah manual.</small>
+      <br><button onclick="resetTanggal()" style="margin-top:6px;border:none;background:#ede9fe;color:#5b21b6;padding:6px 10px;border-radius:20px;font-weight:700;font-size:12px">Kembali ke Hari Ini</button>
+    </div>
+    <span id="jmlProdukKasir">0 Produk</span>
+  </div>
   <div id="emptyBox" style="display:none;text-align:center;padding:30px 16px;background:#fff;margin:14px;border-radius:12px">
     <p>Belum ada produk.</p>
     <button class="btn btn-green" onclick="resetData()">Pulihkan Produk Contoh</button>
@@ -158,6 +167,27 @@ try{ riwayat = JSON.parse(localStorage.getItem('cigar_riwayat')||'[]') || []; }c
 let pelanggan=[];
 try{ pelanggan = JSON.parse(localStorage.getItem('cigar_pelanggan')||'[]') || []; }catch(e){ pelanggan=[]; }
 let metode='Cash';
+
+// TANGGAL MANUAL
+let tanggalPilihan = null;
+try{
+  let savedTgl = localStorage.getItem('cigar_tanggal_manual');
+  if(savedTgl){ tanggalPilihan = new Date(savedTgl + 'T12:00:00'); }
+}catch(e){}
+function getTanggalJualan(){ return tanggalPilihan || new Date(); }
+function gantiTanggal(){
+  let v = document.getElementById('tanggalManual').value;
+  if(!v){ tanggalPilihan = null; localStorage.removeItem('cigar_tanggal_manual'); }
+  else { tanggalPilihan = new Date(v + 'T12:00:00'); localStorage.setItem('cigar_tanggal_manual', v); }
+  updateTanggal();
+}
+function resetTanggal(){
+  tanggalPilihan = null;
+  localStorage.removeItem('cigar_tanggal_manual');
+  document.getElementById('tanggalManual').value = '';
+  updateTanggal();
+}
+
 function save(){
   try{
     localStorage.setItem('cigar_produk', JSON.stringify(produk));
@@ -175,11 +205,18 @@ function toggleDrawer(o){ document.getElementById('drawer').classList.toggle('op
 function openModal(id){ document.getElementById(id).classList.add('open'); }
 function closeModal(id){ document.getElementById(id).classList.remove('open'); }
 function updateTanggal(){
-  var now = new Date();
+  var now = getTanggalJualan();
   var t = document.getElementById('tanggalHari');
   var j = document.getElementById('jamHari');
-  if(t) t.innerText = now.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-  if(j) j.innerText = 'Penjualan Hari Ini - ' + now.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+  if(t) t.innerText = now.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'}) + (tanggalPilihan ? ' (Manual)' : '');
+  if(j) j.innerText = 'Penjualan Tanggal Ini - ' + now.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+  var inp = document.getElementById('tanggalManual');
+  if(inp && tanggalPilihan){
+    let y = tanggalPilihan.getFullYear();
+    let m = String(tanggalPilihan.getMonth()+1).padStart(2,'0');
+    let d = String(tanggalPilihan.getDate()).padStart(2,'0');
+    inp.value = y+'-'+m+'-'+d;
+  }
 }
 updateTanggal();
 setInterval(updateTanggal, 30000);
@@ -336,7 +373,8 @@ function bayar(){
   for(var i=0;i<cart.length;i++){ var pr=findProduk(cart[i].id); if(pr) detailItems.push({nama:pr.nama, harga:pr.harga, qty:cart[i].qty, subtotal:pr.harga*cart[i].qty}); }
   for(var j=0;j<cart.length;j++){ var p2=findProduk(cart[j].id); if(p2) p2.stok=Math.max(0,p2.stok-cart[j].qty); }
   var jmlItem=0; for(var x=0;x<cart.length;x++) jmlItem+=cart[x].qty;
-  riwayat.unshift({id:Date.now(), tanggal:new Date().toLocaleString('id-ID'), tanggalSaja:new Date().toLocaleDateString('id-ID'), nama:nama, metode:metode, total:total, dibayar:bayarVal, kembalian:Math.max(0,bayarVal-total), items:detailItems, jmlItem:jmlItem, status: metode==='Kasbon' ? 'Belum Lunas' : 'Lunas'});
+  var tglJual = getTanggalJualan();
+  riwayat.unshift({id:Date.now(), tanggal:tglJual.toLocaleString('id-ID'), tanggalSaja:tglJual.toLocaleDateString('id-ID'), nama:nama, metode:metode, total:total, dibayar:bayarVal, kembalian:Math.max(0,bayarVal-total), items:detailItems, jmlItem:jmlItem, status: metode==='Kasbon' ? 'Belum Lunas' : 'Lunas'});
   save();
   if(metode==='Kasbon') alert('Kasbon tercatat! '+nama+' ngutang '+rp(total));
   else alert('Berhasil! Kembalian: '+rp(Math.max(0,bayarVal-total)));
@@ -380,10 +418,10 @@ function pindah(nama){
     isi='<div style="background:#fef3c7;padding:14px;border-radius:12px;margin-bottom:14px"><b>Total Kasbon Belum Lunas: '+rp(totalKasbon)+'</b><br><small>'+belum+' orang belum bayar</small></div>'+buatHTMLRiwayat(list);
   }
   if(nama==='Laporan'){
-    var today=new Date().toLocaleDateString('id-ID');
+    var today=getTanggalJualan().toLocaleDateString('id-ID');
     var omzet=0, omzetCash=0, omzetQR=0, omzetKasbon=0, jmlHari=0;
     for(var i=0;i<riwayat.length;i++){ if(riwayat[i].tanggalSaja===today){ omzet+=riwayat[i].total; jmlHari++; if(riwayat[i].metode==='Cash') omzetCash+=riwayat[i].total; if(riwayat[i].metode==='QR') omzetQR+=riwayat[i].total; if(riwayat[i].metode.indexOf('Kasbon')>=0) omzetKasbon+=riwayat[i].total; } }
-    isi='<h2>'+rp(omzet)+'</h2><p>Omzet Hari Ini - '+jmlHari+' Transaksi</p><div style="background:#f8fafc;padding:12px;border-radius:10px">Cash: '+rp(omzetCash)+'<br>QR: '+rp(omzetQR)+'<br>Kasbon: '+rp(omzetKasbon)+'</div><br><button class="btn btn-dark" onclick="exportLaporan()">Export Laporan</button>';
+    isi='<h2>'+rp(omzet)+'</h2><p>Omzet Tanggal Dipilih - '+jmlHari+' Transaksi</p><div style="background:#f8fafc;padding:12px;border-radius:10px">Cash: '+rp(omzetCash)+'<br>QR: '+rp(omzetQR)+'<br>Kasbon: '+rp(omzetKasbon)+'</div><br><button class="btn btn-dark" onclick="exportLaporan()">Export Laporan</button>';
   }
   if(nama==='Kelola Produk'){
     isi='<p>'+produk.length+' Produk</p>';
@@ -414,7 +452,7 @@ function exportLaporan(){
     txt += r.tanggal + ' | ' + r.nama + ' | ' + r.metode + ' | ' + (r.status||'') + ' | Total ' + rp(r.total) + '\n  Items: ' + itemsTxt + '\n\n';
   }
   var a=document.createElement('a');
-  a.href='data:text/plain;charset=utf-8,'+encodeURIComponent(txt);
+  a.href='data:text/plain;charset=utf-8,[STRIPPED]
   a.download='laporan-cigar-mart.txt';
   a.click();
 }
