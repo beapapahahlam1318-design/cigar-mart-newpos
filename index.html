@@ -449,7 +449,7 @@ function exportLaporan(){
   a.download='laporan-cigar-mart.txt';
   a.click();
 }
-render();
+try{render();}catch(e){document.body.innerHTML='<h1 style="padding:20px;font-family:sans-serif">ERROR: '+e.message+'</h1>';}
 </script>
 </body>
 </html>
