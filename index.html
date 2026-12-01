@@ -451,8 +451,10 @@ function exportLaporan(){
     if(r.items){ for(var j=0;j<r.items.length;j++){ itemsTxt += r.items[j].nama + ' x' + r.items[j].qty + ', '; } }
     txt += r.tanggal + ' | ' + r.nama + ' | ' + r.metode + ' | ' + (r.status||'') + ' | Total ' + rp(r.total) + '\n  Items: ' + itemsTxt + '\n\n';
   }
+  var blob = new Blob([txt], {type:'text/plain'});
+  var url = URL.createObjectURL(blob);
   var a=document.createElement('a');
-  a.href='data:text/plain;charset=utf-8,[STRIPPED]
+  a.href=url;
   a.download='laporan-cigar-mart.txt';
   a.click();
 }
