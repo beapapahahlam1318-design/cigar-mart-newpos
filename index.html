@@ -105,10 +105,11 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #ddd;ma
     <button id="btnQR" onclick="setMetode('QR')">QR</button>
     <button id="btnKasbon" onclick="setMetode('Kasbon')">Kasbon</button>
   </div>
-  <div id="areaUang">
-    <label style="font-size:13px;font-weight:700">Uang Dibayar</label>
-    <input id="uangBayar" type="number" placeholder="0" oninput="updateKembalian()">
-    <div style="display:flex;justify-content:space-between"><span>Kembalian</span><b id="kembalian" style="color:#16a34a">Rp 0</b></div>
+  <div id="areaDiskon" style="background:#fef3c7;padding:10px;border-radius:10px">
+<label style="font-size:13px;font-weight:700;display:flex;gap:6px;align-items:center">
+<input type="checkbox" id="pakaiDiskon" onchange="updateKembalian()"> Pakai Diskon Rp1000 / item
+</label>
+<div style="display:flex;justify-content:space-between;margin-top:8px"><span>Diskon</span><b id="txtDiskon">Rp0</b></div>
   </div>
   <div id="areaKasbon" style="display:none;background:#fef3c7;padding:10px;border-radius:10px;font-size:13px;margin-bottom:10px">Kasbon: Pembeli tidak bayar sekarang. Akan tercatat sebagai hutang. Wajib isi Nama Pembeli.</div>
   <div style="display:flex;justify-content:space-between;margin-top:10px"><b><span id="totalItem">0</span> Item</b><b id="totalHarga" style="font-size:18px">Rp 0</b></div>
@@ -302,18 +303,19 @@ function setMetode(m){
   document.getElementById(m==='Cash'?'btnCash':m==='QR'?'btnQR':'btnKasbon').classList.add('active');
   document.getElementById('wajibNama').style.display = m==='Kasbon' ? 'inline' : 'none';
   document.getElementById('areaKasbon').style.display = m==='Kasbon' ? 'block' : 'none';
-  document.getElementById('areaUang').style.display = m==='Kasbon' ? 'none' : 'block';
-  if(m==='QR'){
-    var tot=0; for(var k=0;k<cart.length;k++){ var pp=findProduk(cart[k].id); if(pp) tot+=cart[k].qty*pp.harga; }
-    document.getElementById('uangBayar').value = tot;
-  }
+  document.getElementById('areaDiskon').style.display =
+m==='Kasbon' ? 'none' : 'block';
+  if(m==='QR'){    
   updateKembalian();
 }
 function updateKembalian(){
-  var total=0; for(var k=0;k<cart.length;k++){ var pp=findProduk(cart[k].id); if(pp) total+=cart[k].qty*pp.harga; }
-  var bayar=Number(document.getElementById('uangBayar').value||0);
-  document.getElementById('kembalian').innerText = rp(Math.max(0,bayar-total));
-}
+var total=0;var jml=0;for(var k=0;k<cart.length;k++){var pp=findProduk(cart[k].id);if(pp){total+=cart[k].qty*pp.harga;jml+=cart[k].qty;}}
+var pakai=document.getElementById('pakaiDiskon')&&document.getElementById('pakaiDiskon').checked;
+var diskon=pakai?jml*1000:0;
+var totalAkhir=Math.max(0,total-diskon);
+var el=document.getElementById('txtDiskon');if(el)el.innerText=rp(diskon);
+var elTotal=document.getElementById('totalBayar');if(elTotal)elTotal.innerText=rp(totalAkhir);
+  }
 function hapusProduk(id){
   if(confirm('Hapus produk?')){ produk=produk.filter(function(p){return p.id!==id}); save(); render(); }
 }
@@ -358,30 +360,17 @@ function cariProduk(){
   alert(h.length ? 'Ketemu: '+h.map(function(p){return p.nama}).join(', ') : 'Tidak ketemu');
 }
 function bayar(){
-  if(cart.length===0) return alert('Keranjang masih kosong');
-  var namaInput=document.getElementById('namaPembeli').value.trim();
-  var nama = namaInput || '-';
-  var total=0; for(var k=0;k<cart.length;k++){ var pp=findProduk(cart[k].id); if(pp) total+=cart[k].qty*pp.harga; }
-  var bayarVal=Number(document.getElementById('uangBayar').value||0);
-  if(metode==='Kasbon'){
-    if(!namaInput) return alert('Kasbon wajib isi Nama Pembeli! Biar tau siapa yang ngutang.');
-    bayarVal=0;
-  } else if(metode==='Cash'){
-    if(bayarVal<total) return alert('Uang Cash kurang! Kurang '+rp(total-bayarVal));
-  } else if(metode==='QR'){
-    bayarVal=total;
+if(cart.length==0) return alert('Keranjang kosong');
+var total=0;var jml=0;for(var k=0;k<cart.length;k++){var pp=findProduk(cart[k].id);if(pp){total+=cart[k].qty*pp.harga;jml+=cart[k].qty;}}
+var pakai=document.getElementById('pakaiDiskon')&&document.getElementById('pakaiDiskon').checked;
+var diskon=pakai?jml*1000:0;
+var totalAkhir=Math.max(0,total-diskon);
+var metode=metodeBayar;
+if(metode=='Kasbon'){if(!namaPelanggan) return alert('Isi nama untuk kasbon');}
+var struk={id:Date.now(),items:cart.map(function(c){var pp=findProduk(c.id);return{nama:pp?pp.nama:'?',qty:c.qty,harga:pp?pp.harga:0}}),total:totalAkhir,diskon:diskon,bayar:totalAkhir,kembalian:0,metode:metode,nama:namaPelanggan,penjual:penjual,tanggal:new Date().toLocaleString('id-ID'),kasbon:metode=='Kasbon'};
+riwayat.unshift(struk);saveRiwayat();cart=[];save();render();updateKembalian();
+if(metode=='QR'){tampilkanQR(struk);}else{alert('Pembayaran berhasil! Total: '+rp(totalAkhir)+(diskon?' (Diskon '+rp(diskon)+')':''));}
   }
-  var detailItems=[];
-  for(var i=0;i<cart.length;i++){ var pr=findProduk(cart[i].id); if(pr) detailItems.push({nama:pr.nama, harga:pr.harga, qty:cart[i].qty, subtotal:pr.harga*cart[i].qty}); }
-  for(var j=0;j<cart.length;j++){ var p2=findProduk(cart[j].id); if(p2) p2.stok=Math.max(0,p2.stok-cart[j].qty); }
-  var jmlItem=0; for(var x=0;x<cart.length;x++) jmlItem+=cart[x].qty;
-  var tglJual = getTanggalJualan();
-  riwayat.unshift({id:Date.now(), tanggal:tglJual.toLocaleString('id-ID'), tanggalSaja:tglJual.toLocaleDateString('id-ID'), nama:nama, metode:metode, total:total, dibayar:bayarVal, kembalian:Math.max(0,bayarVal-total), items:detailItems, jmlItem:jmlItem, status: metode==='Kasbon' ? 'Belum Lunas' : 'Lunas'});
-  save();
-  if(metode==='Kasbon') alert('Kasbon tercatat! '+nama+' ngutang '+rp(total));
-  else alert('Berhasil! Kembalian: '+rp(Math.max(0,bayarVal-total)));
-  clearCart(); render();
-}
 function lunasiKasbon(id){
   var r=null; for(var i=0;i<riwayat.length;i++){ if(riwayat[i].id===id) r=riwayat[i]; }
   if(!r) return;
