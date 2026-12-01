@@ -57,6 +57,7 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #ddd;ma
 .tab-row{display:flex;gap:6px;overflow:auto;padding-bottom:4px}
 .tab-btn{padding:8px 14px;border-radius:20px;border:1px solid #ddd;background:#fff;font-weight:700;font-size:12px;white-space:nowrap;cursor:pointer}
 .tab-btn.active{background:#0f2a44;color:#fff;border-color:#0f2a44}
+.struk-box{background:#fff;border:1px dashed #ccc;padding:14px;border-radius:10px;font-family:monospace;font-size:13px;line-height:1.5;white-space:pre-wrap}
 </style>
 </head>
 <body>
@@ -167,6 +168,14 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #ddd;ma
   <button class="btn" onclick="closeModal('modalEdit')" style="background:#eee;margin-top:8px">Batal</button>
 </div></div>
 
+<div class="modal" id="modalStruk"><div class="sheet">
+  <h3 style="text-align:center;margin:0 0 12px">Struk Berhasil</h3>
+  <div id="isiStruk" class="struk-box"></div>
+  <button class="btn" style="background:#25D366;color:#fff;margin-top:12px" onclick="shareStrukWA()">Share via WhatsApp</button>
+  <button class="btn btn-dark" style="margin-top:8px" onclick="printStruk()">Print Struk</button>
+  <button class="btn" style="background:#eee;margin-top:8px" onclick="closeModal('modalStruk')">Tutup</button>
+</div></div>
+
 <script>
 function rp(n){return 'Rp'+Number(n||0).toLocaleString('id-ID')}
 function getProdukDefault(){ return [{id:1,nama:'ANGKER SPLASH MANGGO',harga:15000,stok:99,kat:'Minuman',foto:''},{id:2,nama:'ESTE MELON',harga:15000,stok:99,kat:'Minuman',foto:''}]; }
@@ -191,6 +200,8 @@ let laporanTanggalManual='';
 let saldoForm=null;
 let saldoTab='semua';
 let showBankForm=false;
+let lastStruk=null;
+let lastStrukText='';
 function getTanggalJualan(){ return tanggalPilihan||new Date(); }
 function gantiTanggal(){ let v=document.getElementById('tanggalManual').value; if(!v){ tanggalPilihan=null; localStorage.removeItem('cigar_tanggal_manual'); } else { tanggalPilihan=new Date(v+'T12:00:00'); localStorage.setItem('cigar_tanggal_manual',v); } updateTanggal(); }
 function resetTanggal(){ tanggalPilihan=null; localStorage.removeItem('cigar_tanggal_manual'); document.getElementById('tanggalManual').value=''; updateTanggal(); }
@@ -227,6 +238,59 @@ function walletSaldo(id){ if(id==='cash') return saldo.cash; if(id==='qr') retur
 function walletTambah(id,nom){ if(id==='cash') saldo.cash+=nom; else if(id==='qr') saldo.qr+=nom; else if(id.indexOf('bank_')===0){ var bid=Number(id.replace('bank_','')); for(var i=0;i<banks.length;i++) if(banks[i].id===bid) banks[i].saldo+=nom; } saveSaldo(); }
 function walletKurang(id,nom){ walletTambah(id,-nom); }
 function totalSemuaSaldo(){ var t=saldo.cash+saldo.qr; for(var i=0;i<banks.length;i++) t+=Number(banks[i].saldo||0); return t; }
+// STRUK + WA
+function buatStrukText(r){
+  var lines=[];
+  lines.push('  '+toko.nama);
+  if(toko.strukAtas) lines.push(toko.strukAtas);
+  if(toko.alamat) lines.push(toko.alamat);
+  if(toko.telp) lines.push('Telp: '+toko.telp);
+  lines.push('--------------------------------');
+  lines.push(r.tanggal);
+  lines.push('Kasir: '+(r.penjual||toko.kasir||'Owner'));
+  lines.push('Pembeli: '+r.nama);
+  lines.push('--------------------------------');
+  if(r.items){ for(var i=0;i<r.items.length;i++){ lines.push(r.items[i].nama); lines.push('  '+r.items[i].qty+' x '+rp(r.items[i].harga)+' = '+rp(r.items[i].subtotal||r.items[i].harga*r.items[i].qty)); } }
+  lines.push('--------------------------------');
+  if(r.diskon) lines.push('Diskon: -'+rp(r.diskon));
+  lines.push('TOTAL: '+rp(r.total));
+  lines.push('Metode: '+r.metode);
+  if(r.metode.indexOf('Kasbon')>=0){ lines.push('Status: '+(r.status||'Belum Lunas')); lines.push('Sisa Kasbon: '+rp(getSisa(r))); }
+  lines.push('--------------------------------');
+  if(toko.strukBawah) lines.push(toko.strukBawah);
+  return lines.join('\n');
+}
+function tampilkanStruk(r){
+  lastStruk=r; lastStrukText=buatStrukText(r);
+  document.getElementById('isiStruk').innerText=lastStrukText;
+  openModal('modalStruk');
+}
+function shareStrukWA(){
+  if(!lastStrukText) return;
+  var url='https://wa.me/?text='+encodeURIComponent(lastStrukText);
+  window.open(url,'_blank');
+}
+function printStruk(){
+  var w=window.open('','_blank'); w.document.write('<pre style="font-family:monospace;font-size:14px">'+lastStrukText.replace(/</g,'&lt;')+'</pre>'); w.document.close(); w.print();
+}
+function lihatStrukLama(id){
+  var r=null; for(var i=0;i<riwayat.length;i++) if(riwayat[i].id===id) r=riwayat[i];
+  if(r) tampilkanStruk(r);
+}
+function tagihKasbonWA(id){
+  var r=null; for(var i=0;i<riwayat.length;i++) if(riwayat[i].id===id) r=riwayat[i];
+  if(!r) return;
+  var sisa=getSisa(r);
+  var itemsTxt=''; if(r.items){ for(var j=0;j<r.items.length;j++){ itemsTxt+=r.items[j].nama+' x'+r.items[j].qty+', '; } }
+  var teks='Halo '+r.nama+', ini dari '+(toko.nama||'Cigar Mart')+'.\n\nMau ngingetin, kasbon kamu masih ada sisa '+rp(sisa)+'.';
+  teks+='\nTotal belanja: '+rp(r.total)+' ('+itemsTxt+')';
+  teks+='\nSudah dibayar: '+rp(getDibayar(r));
+  teks+='\nSisa: '+rp(sisa);
+  teks+='\nTanggal: '+r.tanggal;
+  teks+='\n\nBoleh dibayar hari ini? Bisa transfer / Cash / QR. Makasih ya 🙏';
+  if(toko.telp) teks+='\n\n- '+(toko.nama||'Cigar Mart')+' ('+toko.telp+')';
+  window.open('https://wa.me/?text='+encodeURIComponent(teks),'_blank');
+}
 function render(){
   var nd=document.getElementById('namaTokoDrawer'); if(nd) nd.innerText=toko.nama;
   var kd=document.getElementById('namaKasirDrawer'); if(kd) kd.innerText=toko.kasir||'Owner';
@@ -304,7 +368,7 @@ function bayar(){
   if(metode==='Cash') saldo.cash+=totalAkhir;
   if(metode==='QR') saldo.qr+=totalAkhir;
   riwayat.unshift(struk); cart=[]; save(); saveSaldo(); render(); updateKembalian(); document.getElementById('namaPembeli').value='';
-  alert('Pembayaran berhasil! Total: '+rp(totalAkhir)+(diskon?' (Diskon '+rp(diskon)+')':''));
+  tampilkanStruk(struk);
 }
 function lunasiKasbon(id,cara){
   var r=null; for(var i=0;i<riwayat.length;i++){ if(riwayat[i].id===id) r=riwayat[i]; } if(!r) return;
@@ -338,8 +402,8 @@ function buatHTMLRiwayat(list){
     var warna=(isKasbon&&r.status!=='Lunas')?'background:#fef3c7;color:#92400e':(r.metode==='QR'?'background:#dbeafe;color:#1e40af':'background:#dcfce7;color:#166534');
     var itemsHtml=''; if(r.items){ for(var j=0;j<r.items.length;j++){ itemsHtml+='<div style="display:flex;justify-content:space-between;padding:3px 0"><span>'+r.items[j].nama+' x'+r.items[j].qty+'</span><b>'+rp(r.items[j].subtotal||r.items[j].harga*r.items[j].qty)+'</b></div>'; } } else { itemsHtml=(r.jmlItem||0)+' item'; }
     var infoBayar=''; if(isKasbon){ infoBayar='<div style="display:flex;justify-content:space-between;margin-top:8px;font-size:13px"><span>Sudah dibayar</span><b>'+rp(dibayar)+'</b></div><div style="display:flex;justify-content:space-between;font-size:13px"><span>Sisa kasbon</span><b style="color:#dc2626">'+rp(sisa)+'</b></div>'; }
-    var btnKasbon=''; if(isKasbon&&r.status!=='Lunas'){ btnKasbon='<button class="btn btn-green" style="margin-top:10px" onclick="lunasiKasbon('+r.id+',\'Cash\')">Lunas - Cash</button><button class="btn btn-dark" style="margin-top:8px" onclick="lunasiKasbon('+r.id+',\'QR\')">Lunas - QR</button><button class="btn" style="margin-top:8px;background:#fef3c7;color:#92400e" onclick="bayarSebagianKasbon('+r.id+')">Bayar Sebagian</button>'; }
-    out+='<div class="riwayat-card"><div style="display:flex;justify-content:space-between"><b>'+r.nama+'</b><span style="font-size:11px;padding:4px 8px;border-radius:20px;font-weight:700;'+warna+'">'+r.metode+' - '+(r.status||'Lunas')+'</span></div><small style="color:#888">'+r.tanggal+'</small><div style="margin-top:10px;background:#f8fafc;padding:10px;border-radius:10px;font-size:13px">'+itemsHtml+'</div><div style="display:flex;justify-content:space-between;margin-top:8px"><span>Total</span><b>'+rp(r.total)+'</b></div>'+infoBayar+btnKasbon+'<button onclick="hapusRiwayat('+r.id+')" style="border:none;background:none;color:#aaa;font-size:12px;margin-top:6px;cursor:pointer">Hapus riwayat</button></div>';
+    var btnKasbon=''; if(isKasbon&&r.status!=='Lunas'){ btnKasbon='<button class="btn" style="background:#25D366;color:#fff;margin-top:10px" onclick="tagihKasbonWA('+r.id+')">Tagih via WA</button><button class="btn btn-green" style="margin-top:8px" onclick="lunasiKasbon('+r.id+',\'Cash\')">Lunas - Cash</button><button class="btn btn-dark" style="margin-top:8px" onclick="lunasiKasbon('+r.id+',\'QR\')">Lunas - QR</button><button class="btn" style="margin-top:8px;background:#fef3c7;color:#92400e" onclick="bayarSebagianKasbon('+r.id+')">Bayar Sebagian</button>'; }
+    out+='<div class="riwayat-card"><div style="display:flex;justify-content:space-between"><b>'+r.nama+'</b><span style="font-size:11px;padding:4px 8px;border-radius:20px;font-weight:700;'+warna+'">'+r.metode+' - '+(r.status||'Lunas')+'</span></div><small style="color:#888">'+r.tanggal+'</small><div style="margin-top:10px;background:#f8fafc;padding:10px;border-radius:10px;font-size:13px">'+itemsHtml+'</div><div style="display:flex;justify-content:space-between;margin-top:8px"><span>Total</span><b>'+rp(r.total)+'</b></div>'+infoBayar+btnKasbon+'<div style="display:flex;gap:10px;margin-top:8px"><button onclick="lihatStrukLama('+r.id+')" style="border:none;background:none;color:#5b21b6;font-size:12px;cursor:pointer">Lihat Struk / Share WA</button><button onclick="hapusRiwayat('+r.id+')" style="border:none;background:none;color:#aaa;font-size:12px;cursor:pointer">Hapus</button></div></div>';
   }
   return out;
 }
