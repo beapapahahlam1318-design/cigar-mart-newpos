@@ -295,13 +295,13 @@ function ubahQty(id,d){
   cart = cart.filter(function(x){ return x.qty>0; });
   render();
 }
-function clearCart(){ cart=[]; document.getElementById('namaPembeli').value=''; document.getElementById('uangBayar').value=''; render(); }
+function clearCart(){ cart=[];
+document.getElementById('namaPembeli').value='';
+render(); }
 function setMetode(m){
   metode=m;
   var btns=document.querySelectorAll('.pay3 button');
-  for(var i=0;i<btns.length;i++) btns[i].classList.remove('active');
-  document.getElementById(m==='Cash'?'btnCash':m==='QR'?'btnQR':'btnKasbon').classList.add('active');
-  document.getElementById('wajibNama').style.display = m==='Kasbon' ? 'inline' : 'none';
+  for(var i=0;i<btns.length;i++) btns[i].classList.remove('active');document.getElementById(m==='QR'?'btnQR':'btnKasbon').classList.add('active');document.getElementById('wajibNama').style.display = m==='Kasbon' ? 'inline' : 'none';
   document.getElementById('areaKasbon').style.display = m==='Kasbon' ? 'block' : 'none';
   document.getElementById('areaDiskon').style.display =
 m==='Kasbon' ? 'none' : 'block';
