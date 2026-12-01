@@ -1,0 +1,30 @@
+{
+  "name": "Cigar Mart - POS",
+  "short_name": "Cigar Mart",
+  "description": "Kasir Cigar Mart - POS, Kasbon, Laporan, Saldo & Bank",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#5b21b6",
+  "theme_color": "#5b21b6",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
