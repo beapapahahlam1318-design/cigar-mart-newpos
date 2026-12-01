@@ -281,14 +281,15 @@ function tagihKasbonWA(id){
   var r=null; for(var i=0;i<riwayat.length;i++) if(riwayat[i].id===id) r=riwayat[i];
   if(!r) return;
   var sisa=getSisa(r);
-  var itemsTxt=''; if(r.items){ for(var j=0;j<r.items.length;j++){ itemsTxt+=r.items[j].nama+' x'+r.items[j].qty+', '; } }
-  var teks='Halo '+r.nama+', ini dari '+(toko.nama||'Cigar Mart')+'.\n\nMau ngingetin, kasbon kamu masih ada sisa '+rp(sisa)+'.';
-  teks+='\nTotal belanja: '+rp(r.total)+' ('+itemsTxt+')';
-  teks+='\nSudah dibayar: '+rp(getDibayar(r));
-  teks+='\nSisa: '+rp(sisa);
-  teks+='\nTanggal: '+r.tanggal;
-  teks+='\n\nBoleh dibayar hari ini? Bisa transfer / Cash / QR. Makasih ya 🙏';
-  if(toko.telp) teks+='\n\n- '+(toko.nama||'Cigar Mart')+' ('+toko.telp+')';
+  var teks='Halo '+r.nama+', ini dari '+(toko.nama||'Cigar Mart')+'.\n\n';
+  teks+='Mau ngingetin, kasbon kamu masih ada sisa '+rp(sisa)+'.\n';
+  teks+='Total belanja: '+rp(r.total)+' \n';
+  teks+='-------------------------------------------------\n';
+  if(r.items){ for(var j=0;j<r.items.length;j++){ teks+=(j+1)+'. '+r.items[j].nama+' x'+r.items[j].qty+' - '+rp(r.items[j].subtotal||r.items[j].harga*r.items[j].qty)+'\n'; } }
+  teks+='\nSudah dibayar: '+rp(getDibayar(r))+'\n';
+  teks+='Sisa: '+rp(sisa)+'\n';
+  teks+='Tanggal: '+r.tanggal+'\n';
+  teks+='\nBisa Cash / QR. Makasih ya 🙏';
   window.open('https://wa.me/?text='+encodeURIComponent(teks),'_blank');
 }
 function render(){
