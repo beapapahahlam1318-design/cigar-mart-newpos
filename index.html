@@ -331,6 +331,8 @@ function bukaEdit(id){
   document.getElementById('eNama').value=p.nama;
   document.getElementById('eHarga').value=p.harga;
   document.getElementById('eStok').value=p.stok;
+  document.getElementById('eModal').value=p.modal||'';
+  document.getElementById('pModal').value=p.modal||'';
   document.getElementById('eKat').value=p.kat;
   document.getElementById('eFoto').value=p.foto||'';
   var prev=document.getElementById('previewImgEdit');
@@ -344,6 +346,7 @@ function simpanEdit(){
   p.nama=document.getElementById('eNama').value;
   p.harga=Number(document.getElementById('eHarga').value);
   p.stok=Number(document.getElementById('eStok').value);
+  p.modal=Number(document.getElementById('eModal').value||0);
   p.kat=document.getElementById('eKat').value;
   var fb=document.getElementById('eFoto').value; if(fb) p.foto=fb;
   save(); closeModal('modalEdit'); render(); alert('Produk berhasil diupdate');
