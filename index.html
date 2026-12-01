@@ -166,7 +166,7 @@ let riwayat=[];
 try{ riwayat = JSON.parse(localStorage.getItem('cigar_riwayat')||'[]') || []; }catch(e){ riwayat=[]; }
 let pelanggan=[];
 try{ pelanggan = JSON.parse(localStorage.getItem('cigar_pelanggan')||'[]') || []; }catch(e){ pelanggan=[]; }
-let metode='QR';
+let metode='Cash';
 
 // TANGGAL MANUAL
 let tanggalPilihan = null;
@@ -301,27 +301,29 @@ render(); }
 function setMetode(m){
   metode=m;
   var btns=document.querySelectorAll('.pay3 button');
-  for(var i=0;i<btns.length;i++) btns[i].classList.remove('active');document.getElementById(m==='QR'?'btnQR':'btnKasbon').classList.add('active');document.getElementById('wajibNama').style.display = m==='Kasbon' ? 'inline' : 'none';
+  for(var i=0;i<btns.length;i++) btns[i].classList.remove('active');
+  document.getElementById(m==='Cash'?'btnCash':m==='QR'?'btnQR':'btnKasbon').classList.add('active');
+  document.getElementById('wajibNama').style.display = m==='Kasbon' ? 'inline' : 'none';
   document.getElementById('areaKasbon').style.display = m==='Kasbon' ? 'block' : 'none';
-  document.getElementById('areaDiskon').style.display =
-m==='Kasbon' ? 'none' : 'block';
-  if(m==='QR'){    
-  updateKembalian();
+  document.getElementById('areaDiskon').style.display = m==='Kasbon' ? 'none' : 'block';
+  if(m==='QR'){
+    updateKembalian();
+  }
 }
 function updateKembalian(){
-var total=0;var jml=0;for(var k=0;k<cart.length;k++){var pp=findProduk(cart[k].id);if(pp){total+=cart[k].qty*pp.harga;jml+=cart[k].qty;}}
-var pakai=document.getElementById('pakaiDiskon')&&document.getElementById('pakaiDiskon').checked;
-var diskon=pakai?jml*1000:0;
-var totalAkhir=Math.max(0,total-diskon);
-var el=document.getElementById('txtDiskon');if(el)el.innerText=rp(diskon);
-var elTotal=document.getElementById('totalBayar');if(elTotal)elTotal.innerText=rp(totalAkhir);
-  }
+  var total=0;var jml=0;for(var k=0;k<cart.length;k++){var pp=findProduk(cart[k].id);if(pp){total+=cart[k].qty*pp.harga;jml+=cart[k].qty;}}
+  var pakai=document.getElementById('pakaiDiskon')&&document.getElementById('pakaiDiskon').checked;
+  var diskon=pakai?jml*1000:0;
+  var totalAkhir=Math.max(0,total-diskon);
+  var el=document.getElementById('txtDiskon');if(el)el.innerText=rp(diskon);
+  var elTotal=document.getElementById('totalBayar');if(elTotal)elTotal.innerText=rp(totalAkhir);
+}
 function hapusProduk(id){
   if(confirm('Hapus produk?')){ produk=produk.filter(function(p){return p.id!==id}); save(); render(); }
 }
 function simpanProduk(){
   var nama=document.getElementById('pNama').value.trim();
-var harga=Number(document.getElementById('pHarga').value);var modal=Number(document.getElementById('pModal').value||0);
+  var harga=Number(document.getElementById('pHarga').value);var modal=Number(document.getElementById('pModal').value||0);
   if(!nama || !harga) return alert('Isi nama & harga');
   produk.push({id:Date.now(), nama:nama, harga:harga, modal:modal, stok:Number(document.getElementById('pStok').value||0), kat:document.getElementById('pKat').value, foto:document.getElementById('pFoto').value||''});
   save(); closeModal('modalProduk'); render();
@@ -360,17 +362,19 @@ function cariProduk(){
   alert(h.length ? 'Ketemu: '+h.map(function(p){return p.nama}).join(', ') : 'Tidak ketemu');
 }
 function bayar(){
-if(cart.length==0) return alert('Keranjang kosong');
-var total=0;var jml=0;for(var k=0;k<cart.length;k++){var pp=findProduk(cart[k].id);if(pp){total+=cart[k].qty*pp.harga;jml+=cart[k].qty;}}
-var pakai=document.getElementById('pakaiDiskon')&&document.getElementById('pakaiDiskon').checked;
-var diskon=pakai?jml*1000:0;
-var totalAkhir=Math.max(0,total-diskon);
-var metode=metodeBayar;
-if(metode=='Kasbon'){if(!namaPelanggan) return alert('Isi nama untuk kasbon');}
-var struk={id:Date.now(),items:cart.map(function(c){var pp=findProduk(c.id);return{nama:pp?pp.nama:'?',qty:c.qty,harga:pp?pp.harga:0}}),total:totalAkhir,diskon:diskon,bayar:totalAkhir,kembalian:0,metode:metode,nama:namaPelanggan,penjual:penjual,tanggal:new Date().toLocaleString('id-ID'),kasbon:metode=='Kasbon'};
-riwayat.unshift(struk);saveRiwayat();cart=[];save();render();updateKembalian();
-if(metode=='QR'){tampilkanQR(struk);}else{alert('Pembayaran berhasil! Total: '+rp(totalAkhir)+(diskon?' (Diskon '+rp(diskon)+')':''));}
-  }
+  if(cart.length==0) return alert('Keranjang kosong');
+  var total=0;var jml=0;for(var k=0;k<cart.length;k++){var pp=findProduk(cart[k].id);if(pp){total+=cart[k].qty*pp.harga;jml+=cart[k].qty;}}
+  var pakai=document.getElementById('pakaiDiskon')&&document.getElementById('pakaiDiskon').checked;
+  var diskon=pakai?jml*1000:0;
+  var totalAkhir=Math.max(0,total-diskon);
+  var namaPelanggan=document.getElementById('namaPembeli').value.trim() || '-';
+  if(metode=='Kasbon' && (!document.getElementById('namaPembeli').value.trim())) return alert('Isi nama untuk kasbon');
+  var struk={id:Date.now(),items:cart.map(function(c){var pp=findProduk(c.id);return{nama:pp?pp.nama:'?',qty:c.qty,harga:pp?pp.harga:0,subtotal:(pp?pp.harga:0)*c.qty}}),total:totalAkhir,diskon:diskon,bayar:totalAkhir,kembalian:0,metode:metode,nama:namaPelanggan,penjual:'Owner',tanggal:new Date().toLocaleString('id-ID'),tanggalSaja:new Date().toLocaleDateString('id-ID'),kasbon:metode=='Kasbon',status:metode=='Kasbon'?'Belum Lunas':'Lunas'};
+  riwayat.unshift(struk);
+  cart=[]; save(); render(); updateKembalian();
+  document.getElementById('namaPembeli').value='';
+  alert('Pembayaran berhasil! Total: '+rp(totalAkhir)+(diskon?' (Diskon '+rp(diskon)+')':''));
+}
 function lunasiKasbon(id){
   var r=null; for(var i=0;i<riwayat.length;i++){ if(riwayat[i].id===id) r=riwayat[i]; }
   if(!r) return;
@@ -386,8 +390,8 @@ function buatHTMLRiwayat(list){
     var r=list[i];
     var warna = (r.metode.indexOf('Kasbon')>=0 && r.status!=='Lunas') ? 'background:#fef3c7;color:#92400e' : (r.metode==='QR' ? 'background:#dbeafe;color:#1e40af' : 'background:#dcfce7;color:#166534');
     var itemsHtml='';
-    if(r.items){ for(var j=0;j<r.items.length;j++){ itemsHtml += '<div style="display:flex;justify-content:space-between;padding:3px 0"><span>'+r.items[j].nama+' x'+r.items[j].qty+'</span><b>'+rp(r.items[j].subtotal)+'</b></div>'; } }
-    else { itemsHtml = r.jmlItem + ' item'; }
+    if(r.items){ for(var j=0;j<r.items.length;j++){ itemsHtml += '<div style="display:flex;justify-content:space-between;padding:3px 0"><span>'+r.items[j].nama+' x'+r.items[j].qty+'</span><b>'+rp(r.items[j].subtotal || r.items[j].harga*r.items[j].qty)+'</b></div>'; } }
+    else { itemsHtml = (r.jmlItem||0) + ' item'; }
     var btnLunas = (r.metode.indexOf('Kasbon')>=0 && r.status!=='Lunas') ? '<button class="btn btn-green" style="margin-top:10px" onclick="lunasiKasbon('+r.id+')">Tandai Lunas</button>' : '';
     out += '<div class="riwayat-card"><div style="display:flex;justify-content:space-between"><b>'+r.nama+'</b><span style="font-size:11px;padding:4px 8px;border-radius:20px;font-weight:700;'+warna+'">'+r.metode+' - '+(r.status||'Lunas')+'</span></div><small style="color:#888">'+r.tanggal+'</small><div style="margin-top:10px;background:#f8fafc;padding:10px;border-radius:10px;font-size:13px">'+itemsHtml+'</div><div style="display:flex;justify-content:space-between;margin-top:8px"><span>Total</span><b>'+rp(r.total)+'</b></div>'+btnLunas+'<button onclick="hapusRiwayat('+r.id+')" style="border:none;background:none;color:#aaa;font-size:12px;margin-top:6px;cursor:pointer">Hapus riwayat</button></div>';
   }
