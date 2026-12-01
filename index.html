@@ -45,6 +45,9 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #ddd;ma
 .cart-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px dashed #eee}
 .qty button{width:30px;height:30px;border-radius:8px;border:1px solid #ddd;background:#fff;cursor:pointer}
 .riwayat-card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.box{background:#fff;padding:14px;border-radius:12px;margin-bottom:12px}
+.saldo-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.saldo-item{padding:12px;border-radius:12px;color:#fff}
 </style>
 </head>
 <body>
@@ -55,13 +58,14 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #ddd;ma
 
 <div class="drawer" id="drawer" onclick="toggleDrawer(false)">
 <div class="side" onclick="event.stopPropagation()">
-  <div><small>Outlet:</small><br><b>Cigar Mart</b></div>
-  <div class="profile"><div class="avatar">👤</div><div style="flex:1"><b>-</b><br><small>Owner</small></div><span class="premium">PREMIUM</span></div>
+  <div><small>Outlet:</small><br><b id="namaTokoDrawer">Cigar Mart</b></div>
+  <div class="profile"><div class="avatar">👤</div><div style="flex:1"><b id="namaKasirDrawer">Owner</b><br><small>Owner</small></div><span class="premium">PREMIUM</span></div>
   <div style="margin-top:14px">
     <div class="menu-item" onclick="pindah('Kasir')"><span>🧾</span> Kasir</div>
     <div class="menu-item" onclick="pindah('Riwayat Transaksi')"><span>📋</span> Riwayat Transaksi</div>
     <div class="menu-item" onclick="pindah('Kasbon')"><span>📒</span> Daftar Kasbon <span class="badge" id="badgeKasbon">0</span></div>
     <div class="menu-item" onclick="pindah('Laporan')"><span>📊</span> Laporan</div>
+    <div class="menu-item" onclick="pindah('Saldo & Bank')"><span>💰</span> Saldo & Bank</div>
     <div class="menu-item" onclick="pindah('Kelola Produk')"><span>⚙️</span> Kelola Produk</div>
     <div class="menu-item" onclick="pindah('Kelola Toko')"><span>🏪</span> Kelola Toko</div>
     <div class="menu-item" onclick="pindah('Pelanggan')"><span>👥</span> Pelanggan</div>
@@ -81,6 +85,7 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #ddd;ma
     </div>
     <span id="jmlProdukKasir">0 Produk</span>
   </div>
+  <div id="saldoMini" style="display:flex;gap:8px;padding:0 10px;margin-top:10px"></div>
   <div id="emptyBox" style="display:none;text-align:center;padding:30px 16px;background:#fff;margin:14px;border-radius:12px">
     <p>Belum ada produk.</p>
     <button class="btn btn-green" onclick="resetData()">Pulihkan Produk Contoh</button>
@@ -105,9 +110,12 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #ddd;ma
     <button id="btnQR" onclick="setMetode('QR')">QR</button>
     <button id="btnKasbon" onclick="setMetode('Kasbon')">Kasbon</button>
   </div>
+  <div id="areaQRBayar" style="display:none;text-align:center;background:#eff6ff;padding:12px;border-radius:12px;margin-bottom:10px">
+    <b>Scan QR Merchant</b><br><img id="imgQRBayar" style="width:180px;height:180px;object-fit:contain;margin-top:8px;border-radius:10px;background:#fff"><br><small id="namaQRBayar"></small>
+  </div>
   <div id="areaDiskon" style="background:#fef3c7;padding:10px;border-radius:10px">
 <label style="font-size:13px;font-weight:700;display:flex;gap:6px;align-items:center">
-<input type="checkbox" id="pakaiDiskon" onchange="updateKembalian()"> Pakai Diskon Rp1000 / item
+<input type="checkbox" id="pakaiDiskon" onchange="updateKembalian()"> Pakai Diskon <span id="labelDiskon">Rp1000 / item</span>
 </label>
 <div style="display:flex;justify-content:space-between;margin-top:8px"><span>Diskon</span><b id="txtDiskon">Rp0</b></div>
   </div>
@@ -152,345 +160,266 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #ddd;ma
 
 <script>
 function rp(n){return 'Rp'+Number(n||0).toLocaleString('id-ID')}
-function getProdukDefault(){
-  return [
-    {id:1,nama:'ANGKER SPLASH MANGGO',harga:15000,stok:99,kat:'Minuman',foto:''},
-    {id:2,nama:'ESTE MELON',harga:15000,stok:99,kat:'Minuman',foto:''}
-  ];
-}
-let produk = null;
-try{ produk = JSON.parse(localStorage.getItem('cigar_produk')||'null'); }catch(e){ produk=null; }
-if(!produk || !Array.isArray(produk) || produk.length===0){ produk = getProdukDefault(); }
+function getProdukDefault(){ return [{id:1,nama:'ANGKER SPLASH MANGGO',harga:15000,stok:99,kat:'Minuman',foto:''},{id:2,nama:'ESTE MELON',harga:15000,stok:99,kat:'Minuman',foto:''}]; }
+let produk=null; try{ produk=JSON.parse(localStorage.getItem('cigar_produk')||'null'); }catch(e){ produk=null; }
+if(!produk||!Array.isArray(produk)||produk.length===0){ produk=getProdukDefault(); }
 let cart=[];
-let riwayat=[];
-try{ riwayat = JSON.parse(localStorage.getItem('cigar_riwayat')||'[]') || []; }catch(e){ riwayat=[]; }
-let pelanggan=[];
-try{ pelanggan = JSON.parse(localStorage.getItem('cigar_pelanggan')||'[]') || []; }catch(e){ pelanggan=[]; }
+let riwayat=[]; try{ riwayat=JSON.parse(localStorage.getItem('cigar_riwayat')||'[]')||[]; }catch(e){ riwayat=[]; }
+let pelanggan=[]; try{ pelanggan=JSON.parse(localStorage.getItem('cigar_pelanggan')||'[]')||[]; }catch(e){ pelanggan=[]; }
+// TOKO - PUSAT
+let toko={nama:'Cigar Mart',alamat:'',telp:'',kasir:'Owner',strukAtas:'',strukBawah:'Terima kasih sudah belanja di Cigar Mart!',tampilModal:false,diskon:1000,batasKasbon:0,qr:'',uangLaci:0};
+try{ let t=JSON.parse(localStorage.getItem('cigar_toko')||'null'); if(t) toko=Object.assign(toko,t); }catch(e){}
+let saldo={cash:0,qr:0};
+let saldoSudahAda=false;
+try{ let s=JSON.parse(localStorage.getItem('cigar_saldo')||'null'); if(s){ saldo=s; saldoSudahAda=true; } }catch(e){}
+if(!saldoSudahAda){ saldo.cash = Number(toko.uangLaci||0); saldo.qr=0; }
+let banks=[]; try{ banks=JSON.parse(localStorage.getItem('cigar_bank')||'[]')||[]; }catch(e){ banks=[]; }
+let mutasi=[]; try{ mutasi=JSON.parse(localStorage.getItem('cigar_mutasi')||'[]')||[]; }catch(e){ mutasi=[]; }
 let metode='Cash';
-let tanggalPilihan = null;
-try{
-  let savedTgl = localStorage.getItem('cigar_tanggal_manual');
-  if(savedTgl){ tanggalPilihan = new Date(savedTgl + 'T12:00:00'); }
-}catch(e){}
-function getTanggalJualan(){ return tanggalPilihan || new Date(); }
-function gantiTanggal(){
-  let v = document.getElementById('tanggalManual').value;
-  if(!v){ tanggalPilihan = null; localStorage.removeItem('cigar_tanggal_manual'); }
-  else { tanggalPilihan = new Date(v + 'T12:00:00'); localStorage.setItem('cigar_tanggal_manual', v); }
-  updateTanggal();
-}
-function resetTanggal(){
-  tanggalPilihan = null;
-  localStorage.removeItem('cigar_tanggal_manual');
-  document.getElementById('tanggalManual').value = '';
-  updateTanggal();
-}
-function save(){
-  try{
-    localStorage.setItem('cigar_produk', JSON.stringify(produk));
-    localStorage.setItem('cigar_riwayat', JSON.stringify(riwayat));
-  }catch(e){ alert('Penyimpanan penuh!'); }
-}
-function resetData(){
-  if(confirm('Pulihkan produk contoh? Riwayat tidak dihapus.')){
-    produk = getProdukDefault();
-    save(); render();
-    pindah('Kasir');
-  }
-}
-function toggleDrawer(o){ document.getElementById('drawer').classList.toggle('open', o); }
+let tanggalPilihan=null;
+try{ let savedTgl=localStorage.getItem('cigar_tanggal_manual'); if(savedTgl){ tanggalPilihan=new Date(savedTgl+'T12:00:00'); } }catch(e){}
+function getTanggalJualan(){ return tanggalPilihan||new Date(); }
+function gantiTanggal(){ let v=document.getElementById('tanggalManual').value; if(!v){ tanggalPilihan=null; localStorage.removeItem('cigar_tanggal_manual'); } else { tanggalPilihan=new Date(v+'T12:00:00'); localStorage.setItem('cigar_tanggal_manual',v); } updateTanggal(); }
+function resetTanggal(){ tanggalPilihan=null; localStorage.removeItem('cigar_tanggal_manual'); document.getElementById('tanggalManual').value=''; updateTanggal(); }
+function save(){ try{ localStorage.setItem('cigar_produk',JSON.stringify(produk)); localStorage.setItem('cigar_riwayat',JSON.stringify(riwayat)); }catch(e){ alert('Penyimpanan penuh!'); } }
+function saveToko(){ localStorage.setItem('cigar_toko',JSON.stringify(toko)); }
+function saveSaldo(){ localStorage.setItem('cigar_saldo',JSON.stringify(saldo)); localStorage.setItem('cigar_bank',JSON.stringify(banks)); localStorage.setItem('cigar_mutasi',JSON.stringify(mutasi)); }
+function resetData(){ if(confirm('Pulihkan produk contoh? Riwayat tidak dihapus.')){ produk=getProdukDefault(); save(); render(); pindah('Kasir'); } }
+function toggleDrawer(o){ document.getElementById('drawer').classList.toggle('open',o); }
 function openModal(id){ document.getElementById(id).classList.add('open'); }
 function closeModal(id){ document.getElementById(id).classList.remove('open'); }
 function updateTanggal(){
-  var now = getTanggalJualan();
-  var t = document.getElementById('tanggalHari');
-  var j = document.getElementById('jamHari');
-  if(t) t.innerText = now.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'}) + (tanggalPilihan ? ' (Manual)' : '');
-  if(j) j.innerText = 'Penjualan Tanggal Ini - ' + now.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
-  var inp = document.getElementById('tanggalManual');
-  if(inp && tanggalPilihan){
-    let y = tanggalPilihan.getFullYear();
-    let m = String(tanggalPilihan.getMonth()+1).padStart(2,'0');
-    let d = String(tanggalPilihan.getDate()).padStart(2,'0');
-    inp.value = y+'-'+m+'-'+d;
-  }
+  var now=getTanggalJualan();
+  var t=document.getElementById('tanggalHari'); var j=document.getElementById('jamHari');
+  if(t) t.innerText=now.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+(tanggalPilihan?' (Manual)':'');
+  if(j) j.innerText='Penjualan Tanggal Ini - '+now.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+  var inp=document.getElementById('tanggalManual');
+  if(inp&&tanggalPilihan){ let y=tanggalPilihan.getFullYear(); let m=String(tanggalPilihan.getMonth()+1).padStart(2,'0'); let d=String(tanggalPilihan.getDate()).padStart(2,'0'); inp.value=y+'-'+m+'-'+d; }
 }
-updateTanggal();
-setInterval(updateTanggal, 30000);
-function kompresFile(file, callback){
-  var reader = new FileReader();
-  reader.onload = function(e){
-    var img = new Image();
-    img.onload = function(){
-      var canvas = document.createElement('canvas');
-      var max = 800;
-      var scale = Math.min(1, max / img.width);
-      canvas.width = Math.round(img.width * scale);
-      canvas.height = Math.round(img.height * scale);
-      var ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      var hasil = canvas.toDataURL('image/jpeg', 0.7);
-      callback(hasil, file, Math.round(hasil.length * 0.75 / 1024));
-    };
-    img.src = e.target.result;
-  };
+updateTanggal(); setInterval(updateTanggal,30000);
+function kompresFile(file,callback){
+  var reader=new FileReader();
+  reader.onload=function(e){ var img=new Image(); img.onload=function(){ var canvas=document.createElement('canvas'); var max=800; var scale=Math.min(1,max/img.width); canvas.width=Math.round(img.width*scale); canvas.height=Math.round(img.height*scale); var ctx=canvas.getContext('2d'); ctx.drawImage(img,0,0,canvas.width,canvas.height); var hasil=canvas.toDataURL('image/jpeg',0.7); callback(hasil,file,Math.round(hasil.length*0.75/1024)); }; img.src=e.target.result; };
   reader.readAsDataURL(file);
 }
-function previewFoto(input){
-  var f = input.files[0]; if(!f) return;
-  document.getElementById('infoFoto').innerText = 'Awal: ' + (f.size/1024).toFixed(0) + ' KB - dikompres...';
-  kompresFile(f, function(h, fa, ub){
-    document.getElementById('pFoto').value = h;
-    var p = document.getElementById('previewImg'); p.src = h; p.style.display='block';
-    document.getElementById('infoFoto').innerText = 'Berhasil! ' + (fa.size/1024).toFixed(0) + ' KB jadi ' + ub + ' KB';
-  });
-}
-function previewFotoEdit(input){
-  var f = input.files[0]; if(!f) return;
-  kompresFile(f, function(h, fa, ub){
-    document.getElementById('eFoto').value = h;
-    var p = document.getElementById('previewImgEdit'); p.src = h; p.style.display='block';
-    document.getElementById('infoFotoEdit').innerText = 'Berhasil! ' + (fa.size/1024).toFixed(0) + ' KB jadi ' + ub + ' KB';
-  });
-}
+function previewFoto(input){ var f=input.files[0]; if(!f) return; document.getElementById('infoFoto').innerText='Awal: '+(f.size/1024).toFixed(0)+' KB - dikompres...'; kompresFile(f,function(h,fa,ub){ document.getElementById('pFoto').value=h; var p=document.getElementById('previewImg'); p.src=h; p.style.display='block'; document.getElementById('infoFoto').innerText='Berhasil! '+(fa.size/1024).toFixed(0)+' KB jadi '+ub+' KB'; }); }
+function previewFotoEdit(input){ var f=input.files[0]; if(!f) return; kompresFile(f,function(h,fa,ub){ document.getElementById('eFoto').value=h; var p=document.getElementById('previewImgEdit'); p.src=h; p.style.display='block'; document.getElementById('infoFotoEdit').innerText='Berhasil! '+(fa.size/1024).toFixed(0)+' KB jadi '+ub+' KB'; }); }
 function findProduk(id){ for(var i=0;i<produk.length;i++){ if(produk[i].id===id) return produk[i]; } return null; }
 function getDibayar(r){ if(r.dibayar!=null) return r.dibayar; if(r.status==='Lunas') return r.total; return 0; }
-function getSisa(r){ return Math.max(0, r.total - getDibayar(r)); }
+function getSisa(r){ return Math.max(0,r.total-getDibayar(r)); }
+// SALDO HELPERS
+function walletList(){ var list=[{id:'cash',nama:'Cash 💵',saldo:saldo.cash,warna:'#16a34a'},{id:'qr',nama:'QR / QRIS 📱',saldo:saldo.qr,warna:'#2563eb'}]; for(var i=0;i<banks.length;i++){ list.push({id:'bank_'+banks[i].id,nama:banks[i].bank+' - '+banks[i].nama+' 🏦',saldo:banks[i].saldo,warna:'#7c3aed',bankId:banks[i].id}); } return list; }
+function walletNama(id){ var l=walletList(); for(var i=0;i<l.length;i++) if(l[i].id===id) return l[i].nama; return id; }
+function walletSaldo(id){ if(id==='cash') return saldo.cash; if(id==='qr') return saldo.qr; if(id.indexOf('bank_')===0){ var bid=Number(id.replace('bank_','')); for(var i=0;i<banks.length;i++) if(banks[i].id===bid) return banks[i].saldo; } return 0; }
+function walletTambah(id,nom){ if(id==='cash') saldo.cash+=nom; else if(id==='qr') saldo.qr+=nom; else if(id.indexOf('bank_')===0){ var bid=Number(id.replace('bank_','')); for(var i=0;i<banks.length;i++) if(banks[i].id===bid) banks[i].saldo+=nom; } saveSaldo(); }
+function walletKurang(id,nom){ walletTambah(id,-nom); }
+function totalSemuaSaldo(){ var t=saldo.cash+saldo.qr; for(var i=0;i<banks.length;i++) t+=Number(banks[i].saldo||0); return t; }
 function render(){
-  document.getElementById('jmlProdukKasir').innerText = produk.length + ' Produk';
-  var emptyBox = document.getElementById('emptyBox');
-  if(produk.length===0){ emptyBox.style.display='block'; } else { emptyBox.style.display='none'; }
-  var html = '';
-  for(var i=0;i<produk.length;i++){
-    var p = produk[i];
-    var fotoHtml = p.foto ? '<img src="'+p.foto+'">' : '<div style="height:130px;background:linear-gradient(135deg,#fde68a,#f59e0b);display:flex;align-items:center;justify-content:center;font-size:50px">🥤</div>';
-    html += '<div class="card">' + fotoHtml + '<div class="in"><button class="plus" onclick="addCart('+p.id+')">+</button><b>'+p.nama+'</b><small>'+p.kat+' - Stok '+p.stok+'</small><div class="price">'+rp(p.harga)+'</div></div></div>';
-  }
-  document.getElementById('listProduk').innerHTML = html;
-  var total = 0; var jml = 0;
-  for(var k=0;k<cart.length;k++){ var pp=findProduk(cart[k].id); if(pp){ total += cart[k].qty * pp.harga; jml += cart[k].qty; } }
-  document.getElementById('bottomCart').classList.toggle('show', jml>0);
-  document.getElementById('totalItem').innerText = jml;
-  document.getElementById('totalHarga').innerText = rp(total);
-  var cartHtml = '';
-  for(var c=0;c<cart.length;c++){
-    var pr = findProduk(cart[c].id); if(!pr) continue;
-    cartHtml += '<div class="cart-row"><div><b>'+pr.nama+'</b><br><small>'+rp(pr.harga)+' x '+cart[c].qty+'</small></div><div style="text-align:right"><b>'+rp(pr.harga*cart[c].qty)+'</b><div class="qty"><button onclick="ubahQty('+cart[c].id+',-1)">-</button> '+cart[c].qty+' <button onclick="ubahQty('+cart[c].id+',1)">+</button></div></div></div>';
-  }
-  document.getElementById('listCart').innerHTML = cartHtml;
+  var nd=document.getElementById('namaTokoDrawer'); if(nd) nd.innerText=toko.nama;
+  var kd=document.getElementById('namaKasirDrawer'); if(kd) kd.innerText=toko.kasir||'Owner';
+  document.getElementById('jmlProdukKasir').innerText=produk.length+' Produk';
+  var sm=document.getElementById('saldoMini');
+  if(sm){ sm.innerHTML='<div style="flex:1;background:#dcfce7;padding:10px;border-radius:10px"><small>Cash</small><br><b>'+rp(saldo.cash)+'</b></div><div style="flex:1;background:#dbeafe;padding:10px;border-radius:10px"><small>QR</small><br><b>'+rp(saldo.qr)+'</b></div><div style="flex:1;background:#ede9fe;padding:10px;border-radius:10px"><small>Total</small><br><b>'+rp(totalSemuaSaldo())+'</b></div>'; }
+  var ld=document.getElementById('labelDiskon'); if(ld) ld.innerText=rp(toko.diskon||1000)+' / item';
+  var emptyBox=document.getElementById('emptyBox'); if(produk.length===0){ emptyBox.style.display='block'; } else { emptyBox.style.display='none'; }
+  var html=''; for(var i=0;i<produk.length;i++){ var p=produk[i]; var fotoHtml=p.foto?'<img src="'+p.foto+'">':'<div style="height:130px;background:linear-gradient(135deg,#fde68a,#f59e0b);display:flex;align-items:center;justify-content:center;font-size:50px">🥤</div>'; html+='<div class="card">'+fotoHtml+'<div class="in"><button class="plus" onclick="addCart('+p.id+')">+</button><b>'+p.nama+'</b><small>'+p.kat+' - Stok '+p.stok+'</small><div class="price">'+rp(p.harga)+'</div></div></div>'; }
+  document.getElementById('listProduk').innerHTML=html;
+  var total=0; var jml=0; for(var k=0;k<cart.length;k++){ var pp=findProduk(cart[k].id); if(pp){ total+=cart[k].qty*pp.harga; jml+=cart[k].qty; } }
+  document.getElementById('bottomCart').classList.toggle('show',jml>0);
+  document.getElementById('totalItem').innerText=jml; document.getElementById('totalHarga').innerText=rp(total);
+  var cartHtml=''; for(var c=0;c<cart.length;c++){ var pr=findProduk(cart[c].id); if(!pr) continue; cartHtml+='<div class="cart-row"><div><b>'+pr.nama+'</b><br><small>'+rp(pr.harga)+' x '+cart[c].qty+'</small></div><div style="text-align:right"><b>'+rp(pr.harga*pr.harga*0+pr.harga*cart[c].qty)+'</b><div class="qty"><button onclick="ubahQty('+cart[c].id+',-1)">-</button> '+cart[c].qty+' <button onclick="ubahQty('+cart[c].id+',1)">+</button></div></div></div>'; }
+  document.getElementById('listCart').innerHTML=cartHtml;
   updateKembalian();
-  var kasbonBelum = 0;
-  for(var r=0;r<riwayat.length;r++){ if(riwayat[r].metode.indexOf('Kasbon')>=0 && riwayat[r].status!=='Lunas') kasbonBelum++; }
-  document.getElementById('badgeKasbon').innerText = kasbonBelum;
+  var kasbonBelum=0; for(var r=0;r<riwayat.length;r++){ if(riwayat[r].metode.indexOf('Kasbon')>=0&&riwayat[r].status!=='Lunas') kasbonBelum++; }
+  document.getElementById('badgeKasbon').innerText=kasbonBelum;
 }
-function addCart(id){
-  var found=null;
-  for(var i=0;i<cart.length;i++){ if(cart[i].id===id) found=cart[i]; }
-  if(found) found.qty++; else cart.push({id:id, qty:1});
-  render();
-}
-function ubahQty(id,d){
-  for(var i=0;i<cart.length;i++){ if(cart[i].id===id){ cart[i].qty+=d; } }
-  cart = cart.filter(function(x){ return x.qty>0; });
-  render();
-}
-function clearCart(){ cart=[];
-document.getElementById('namaPembeli').value='';
-render(); }
+function addCart(id){ var found=null; for(var i=0;i<cart.length;i++){ if(cart[i].id===id) found=cart[i]; } if(found) found.qty++; else cart.push({id:id,qty:1}); render(); }
+function ubahQty(id,d){ for(var i=0;i<cart.length;i++){ if(cart[i].id===id){ cart[i].qty+=d; } } cart=cart.filter(function(x){ return x.qty>0; }); render(); }
+function clearCart(){ cart=[]; document.getElementById('namaPembeli').value=''; render(); }
 function setMetode(m){
   metode=m;
-  var btns=document.querySelectorAll('.pay3 button');
-  for(var i=0;i<btns.length;i++) btns[i].classList.remove('active');
+  var btns=document.querySelectorAll('.pay3 button'); for(var i=0;i<btns.length;i++) btns[i].classList.remove('active');
   document.getElementById(m==='Cash'?'btnCash':m==='QR'?'btnQR':'btnKasbon').classList.add('active');
-  document.getElementById('wajibNama').style.display = m==='Kasbon' ? 'inline' : 'none';
-  document.getElementById('areaKasbon').style.display = m==='Kasbon' ? 'block' : 'none';
-  document.getElementById('areaDiskon').style.display = m==='Kasbon' ? 'none' : 'block';
-  if(m==='QR'){
-    updateKembalian();
-  }
+  document.getElementById('wajibNama').style.display=m==='Kasbon'?'inline':'none';
+  document.getElementById('areaKasbon').style.display=m==='Kasbon'?'block':'none';
+  document.getElementById('areaDiskon').style.display=m==='Kasbon'?'none':'block';
+  var areaQR=document.getElementById('areaQRBayar');
+  if(m==='QR'&&toko.qr){ areaQR.style.display='block'; document.getElementById('imgQRBayar').src=toko.qr; document.getElementById('namaQRBayar').innerText=toko.nama+' - '+ (toko.telp||''); }
+  else { areaQR.style.display='none'; }
+  updateKembalian();
 }
 function updateKembalian(){
   var total=0;var jml=0;for(var k=0;k<cart.length;k++){var pp=findProduk(cart[k].id);if(pp){total+=cart[k].qty*pp.harga;jml+=cart[k].qty;}}
   var pakai=document.getElementById('pakaiDiskon')&&document.getElementById('pakaiDiskon').checked;
-  var diskon=pakai?jml*1000:0;
+  var diskon=pakai?jml*(toko.diskon||1000):0;
   var totalAkhir=Math.max(0,total-diskon);
   var el=document.getElementById('txtDiskon');if(el)el.innerText=rp(diskon);
-  var elTotal=document.getElementById('totalBayar');if(elTotal)elTotal.innerText=rp(totalAkhir);
 }
-function hapusProduk(id){
-  if(confirm('Hapus produk?')){ produk=produk.filter(function(p){return p.id!==id}); save(); render(); }
-}
+function hapusProduk(id){ if(confirm('Hapus produk?')){ produk=produk.filter(function(p){return p.id!==id}); save(); render(); } }
 function simpanProduk(){
-  var nama=document.getElementById('pNama').value.trim();
-  var harga=Number(document.getElementById('pHarga').value);var modal=Number(document.getElementById('pModal').value||0);
-  if(!nama || !harga) return alert('Isi nama & harga');
-  produk.push({id:Date.now(), nama:nama, harga:harga, modal:modal, stok:Number(document.getElementById('pStok').value||0), kat:document.getElementById('pKat').value, foto:document.getElementById('pFoto').value||''});
+  var nama=document.getElementById('pNama').value.trim(); var harga=Number(document.getElementById('pHarga').value);var modal=Number(document.getElementById('pModal').value||0);
+  if(!nama||!harga) return alert('Isi nama & harga');
+  produk.push({id:Date.now(),nama:nama,harga:harga,modal:modal,stok:Number(document.getElementById('pStok').value||0),kat:document.getElementById('pKat').value,foto:document.getElementById('pFoto').value||''});
   save(); closeModal('modalProduk'); render();
   document.getElementById('pNama').value=''; document.getElementById('pHarga').value=''; document.getElementById('pModal').value=''; document.getElementById('pStok').value=''; document.getElementById('pFoto').value=''; document.getElementById('pFotoFile').value=''; document.getElementById('previewImg').style.display='none'; document.getElementById('infoFoto').innerText='';
   alert('Produk berhasil ditambahkan');
 }
 function bukaEdit(id){
   var p=findProduk(id); if(!p) return;
-  document.getElementById('eId').value=p.id;
-  document.getElementById('eNama').value=p.nama;
-  document.getElementById('eHarga').value=p.harga;
-  document.getElementById('eStok').value=p.stok;
-  document.getElementById('eModal').value=p.modal||'';
-  document.getElementById('pModal').value=p.modal||'';
-  document.getElementById('eKat').value=p.kat;
-  document.getElementById('eFoto').value=p.foto||'';
-  var prev=document.getElementById('previewImgEdit');
-  if(p.foto){ prev.src=p.foto; prev.style.display='block'; } else { prev.style.display='none'; }
-  document.getElementById('infoFotoEdit').innerText='';
-  openModal('modalEdit');
+  document.getElementById('eId').value=p.id; document.getElementById('eNama').value=p.nama; document.getElementById('eHarga').value=p.harga; document.getElementById('eStok').value=p.stok; document.getElementById('eModal').value=p.modal||''; document.getElementById('pModal').value=p.modal||''; document.getElementById('eKat').value=p.kat; document.getElementById('eFoto').value=p.foto||'';
+  var prev=document.getElementById('previewImgEdit'); if(p.foto){ prev.src=p.foto; prev.style.display='block'; } else { prev.style.display='none'; }
+  document.getElementById('infoFotoEdit').innerText=''; openModal('modalEdit');
 }
 function simpanEdit(){
-  var id=Number(document.getElementById('eId').value);
-  var p=findProduk(id); if(!p) return;
-  p.nama=document.getElementById('eNama').value;
-  p.harga=Number(document.getElementById('eHarga').value);
-  p.stok=Number(document.getElementById('eStok').value);
-  p.modal=Number(document.getElementById('eModal').value||0);
-  p.kat=document.getElementById('eKat').value;
-  var fb=document.getElementById('eFoto').value; if(fb) p.foto=fb;
-  save(); closeModal('modalEdit'); render(); alert('Produk berhasil diupdate');
+  var id=Number(document.getElementById('eId').value); var p=findProduk(id); if(!p) return;
+  p.nama=document.getElementById('eNama').value; p.harga=Number(document.getElementById('eHarga').value); p.stok=Number(document.getElementById('eStok').value); p.modal=Number(document.getElementById('eModal').value||0); p.kat=document.getElementById('eKat').value;
+  var fb=document.getElementById('eFoto').value; if(fb) p.foto=fb; save(); closeModal('modalEdit'); render(); alert('Produk berhasil diupdate');
 }
-function cariProduk(){
-  var q=prompt('Cari produk:'); if(!q) return;
-  var h=produk.filter(function(p){ return p.nama.toLowerCase().indexOf(q.toLowerCase())>=0; });
-  alert(h.length ? 'Ketemu: '+h.map(function(p){return p.nama}).join(', ') : 'Tidak ketemu');
-}
+function cariProduk(){ var q=prompt('Cari produk:'); if(!q) return; var h=produk.filter(function(p){ return p.nama.toLowerCase().indexOf(q.toLowerCase())>=0; }); alert(h.length?'Ketemu: '+h.map(function(p){return p.nama}).join(', '):'Tidak ketemu'); }
 function bayar(){
   if(cart.length==0) return alert('Keranjang kosong');
   var total=0;var jml=0;for(var k=0;k<cart.length;k++){var pp=findProduk(cart[k].id);if(pp){total+=cart[k].qty*pp.harga;jml+=cart[k].qty;}}
   var pakai=document.getElementById('pakaiDiskon')&&document.getElementById('pakaiDiskon').checked;
-  var diskon=pakai?jml*1000:0;
+  var diskon=pakai?jml*(toko.diskon||1000):0;
   var totalAkhir=Math.max(0,total-diskon);
-  var namaPelanggan=document.getElementById('namaPembeli').value.trim() || '-';
-  if(metode=='Kasbon' && (!document.getElementById('namaPembeli').value.trim())) return alert('Isi nama untuk kasbon');
+  var namaPelanggan=document.getElementById('namaPembeli').value.trim()||'-';
+  if(metode=='Kasbon'&&(!document.getElementById('namaPembeli').value.trim())) return alert('Isi nama untuk kasbon');
+  if(metode=='Kasbon'&&toko.batasKasbon>0){
+    var totalKasbonOrang=0; for(var bi=0;bi<riwayat.length;bi++){ if(riwayat[bi].nama===namaPelanggan&&riwayat[bi].metode.indexOf('Kasbon')>=0&&riwayat[bi].status!=='Lunas') totalKasbonOrang+=getSisa(riwayat[bi]); }
+    if(totalKasbonOrang+totalAkhir>Number(toko.batasKasbon)) return alert('Kasbon melebihi batas! Batas: '+rp(toko.batasKasbon)+', Sisa kasbon '+namaPelanggan+': '+rp(totalKasbonOrang));
+  }
   for(var s=0;s<cart.length;s++){var pp2=findProduk(cart[s].id);if(pp2){pp2.stok=Math.max(0,(pp2.stok||0)-cart[s].qty);}}
-  var struk={id:Date.now(),items:cart.map(function(c){var pp=findProduk(c.id);return{nama:pp?pp.nama:'?',qty:c.qty,harga:pp?pp.harga:0,subtotal:(pp?pp.harga:0)*c.qty}}),total:totalAkhir,diskon:diskon,bayar:totalAkhir,kembalian:0,metode:metode,nama:namaPelanggan,penjual:'Owner',tanggal:new Date().toLocaleString('id-ID'),tanggalSaja:new Date().toLocaleDateString('id-ID'),kasbon:metode=='Kasbon',status:metode=='Kasbon'?'Belum Lunas':'Lunas',dibayar:metode=='Kasbon'?0:totalAkhir,sisa:metode=='Kasbon'?totalAkhir:0};
-  riwayat.unshift(struk);
-  cart=[]; save(); render(); updateKembalian();
-  document.getElementById('namaPembeli').value='';
+  var struk={id:Date.now(),items:cart.map(function(c){var pp=findProduk(c.id);return{nama:pp?pp.nama:'?',qty:c.qty,harga:pp?pp.harga:0,subtotal:(pp?pp.harga:0)*c.qty}}),total:totalAkhir,diskon:diskon,bayar:totalAkhir,kembalian:0,metode:metode,nama:namaPelanggan,penjual:toko.kasir||'Owner',tanggal:new Date().toLocaleString('id-ID'),tanggalSaja:new Date().toLocaleDateString('id-ID'),kasbon:metode=='Kasbon',status:metode=='Kasbon'?'Belum Lunas':'Lunas',dibayar:metode=='Kasbon'?0:totalAkhir,sisa:metode=='Kasbon'?totalAkhir:0};
+  if(metode==='Cash') saldo.cash+=totalAkhir;
+  if(metode==='QR') saldo.qr+=totalAkhir;
+  riwayat.unshift(struk); cart=[]; save(); saveSaldo(); render(); updateKembalian(); document.getElementById('namaPembeli').value='';
   alert('Pembayaran berhasil! Total: '+rp(totalAkhir)+(diskon?' (Diskon '+rp(diskon)+')':''));
 }
-function lunasiKasbon(id, cara){
-  var r=null; for(var i=0;i<riwayat.length;i++){ if(riwayat[i].id===id) r=riwayat[i]; }
-  if(!r) return;
-  cara = cara || 'Cash';
+function lunasiKasbon(id,cara){
+  var r=null; for(var i=0;i<riwayat.length;i++){ if(riwayat[i].id===id) r=riwayat[i]; } if(!r) return;
+  cara=cara||'Cash';
   if(confirm('Lunasi kasbon '+r.nama+' sebesar '+rp(getSisa(r))+' via '+cara+'?')){
-    r.dibayar = r.total; r.sisa = 0; r.status='Lunas'; r.metode='Kasbon (Lunas - '+cara+')'; r.caraLunas=cara;
-    save(); pindah('Kasbon'); render();
+    var sisa=getSisa(r);
+    if(cara==='Cash') saldo.cash+=sisa; else saldo.qr+=sisa;
+    r.dibayar=r.total; r.sisa=0; r.status='Lunas'; r.metode='Kasbon (Lunas - '+cara+')'; r.caraLunas=cara;
+    save(); saveSaldo(); pindah('Kasbon'); render();
   }
 }
 function bayarSebagianKasbon(id){
-  var r=null; for(var i=0;i<riwayat.length;i++){ if(riwayat[i].id===id) r=riwayat[i]; }
-  if(!r) return;
-  var sisa = getSisa(r);
-  var inp = prompt('Bayar Sebagian - '+r.nama+'\nTotal: '+rp(r.total)+'\nSudah dibayar: '+rp(getDibayar(r))+'\nSisa: '+rp(sisa)+'\n\nMasukkan nominal yang dibayar sekarang:');
+  var r=null; for(var i=0;i<riwayat.length;i++){ if(riwayat[i].id===id) r=riwayat[i]; } if(!r) return;
+  var sisa=getSisa(r);
+  var inp=prompt('Bayar Sebagian - '+r.nama+'\nTotal: '+rp(r.total)+'\nSudah dibayar: '+rp(getDibayar(r))+'\nSisa: '+rp(sisa)+'\n\nMasukkan nominal yang dibayar sekarang:');
   if(!inp) return;
-  var nominal = Number(String(inp).replace(/[^0-9]/g,''));
-  if(!nominal || nominal<=0) return alert('Nominal tidak valid');
-  if(nominal >= sisa){
-    var cara = confirm('Nominal ini melunasi semua sisa. Bayar via Cash? OK = Cash, Cancel = QR') ? 'Cash' : 'QR';
-    lunasiKasbon(id, cara);
-    return;
-  }
-  var cara2 = confirm('Bayar sebagian '+rp(nominal)+' via Cash? OK = Cash, Cancel = QR') ? 'Cash' : 'QR';
-  r.dibayar = getDibayar(r) + nominal;
-  r.sisa = r.total - r.dibayar;
-  r.caraLunas = cara2;
-  save(); pindah('Kasbon'); render();
+  var nominal=Number(String(inp).replace(/[^0-9]/g,''));
+  if(!nominal||nominal<=0) return alert('Nominal tidak valid');
+  if(nominal>=sisa){ var cara=confirm('Nominal ini melunasi semua sisa. Bayar via Cash? OK = Cash, Cancel = QR')?'Cash':'QR'; lunasiKasbon(id,cara); return; }
+  var cara2=confirm('Bayar sebagian '+rp(nominal)+' via Cash? OK = Cash, Cancel = QR')?'Cash':'QR';
+  if(cara2==='Cash') saldo.cash+=nominal; else saldo.qr+=nominal;
+  r.dibayar=getDibayar(r)+nominal; r.sisa=r.total-r.dibayar; r.caraLunas=cara2;
+  save(); saveSaldo(); pindah('Kasbon'); render();
   alert('Berhasil! Dibayar '+rp(nominal)+' via '+cara2+'. Sisa kasbon '+r.nama+': '+rp(r.sisa));
 }
-function hapusRiwayat(id){
-  if(confirm('Hapus riwayat ini?')){ riwayat=riwayat.filter(function(r){return r.id!==id}); save(); pindah('Riwayat Transaksi'); render(); }
-}
+function hapusRiwayat(id){ if(confirm('Hapus riwayat ini?')){ riwayat=riwayat.filter(function(r){return r.id!==id}); save(); pindah('Riwayat Transaksi'); render(); } }
 function buatHTMLRiwayat(list){
   if(!list.length) return '<p style="color:#888">Belum ada transaksi</p>';
   var out='';
   for(var i=0;i<list.length;i++){
-    var r=list[i];
-    var dibayar = getDibayar(r);
-    var sisa = getSisa(r);
-    var isKasbon = r.metode.indexOf('Kasbon')>=0;
-    var warna = (isKasbon && r.status!=='Lunas') ? 'background:#fef3c7;color:#92400e' : (r.metode==='QR' ? 'background:#dbeafe;color:#1e40af' : 'background:#dcfce7;color:#166534');
-    var itemsHtml='';
-    if(r.items){ for(var j=0;j<r.items.length;j++){ itemsHtml += '<div style="display:flex;justify-content:space-between;padding:3px 0"><span>'+r.items[j].nama+' x'+r.items[j].qty+'</span><b>'+rp(r.items[j].subtotal || r.items[j].harga*r.items[j].qty)+'</b></div>'; } }
-    else { itemsHtml = (r.jmlItem||0) + ' item'; }
-    var infoBayar = '';
-    if(isKasbon){
-      infoBayar = '<div style="display:flex;justify-content:space-between;margin-top:8px;font-size:13px"><span>Sudah dibayar</span><b>'+rp(dibayar)+'</b></div><div style="display:flex;justify-content:space-between;font-size:13px"><span>Sisa kasbon</span><b style="color:#dc2626">'+rp(sisa)+'</b></div>';
-    }
-    var btnKasbon = '';
-    if(isKasbon && r.status!=='Lunas'){
-      btnKasbon = '<button class="btn btn-green" style="margin-top:10px" onclick="lunasiKasbon('+r.id+',\'Cash\')">Lunas - Cash</button><button class="btn btn-dark" style="margin-top:8px" onclick="lunasiKasbon('+r.id+',\'QR\')">Lunas - QR</button><button class="btn" style="margin-top:8px;background:#fef3c7;color:#92400e" onclick="bayarSebagianKasbon('+r.id+')">Bayar Sebagian</button>';
-    }
-    out += '<div class="riwayat-card"><div style="display:flex;justify-content:space-between"><b>'+r.nama+'</b><span style="font-size:11px;padding:4px 8px;border-radius:20px;font-weight:700;'+warna+'">'+r.metode+' - '+(r.status||'Lunas')+'</span></div><small style="color:#888">'+r.tanggal+'</small><div style="margin-top:10px;background:#f8fafc;padding:10px;border-radius:10px;font-size:13px">'+itemsHtml+'</div><div style="display:flex;justify-content:space-between;margin-top:8px"><span>Total</span><b>'+rp(r.total)+'</b></div>'+infoBayar+btnKasbon+'<button onclick="hapusRiwayat('+r.id+')" style="border:none;background:none;color:#aaa;font-size:12px;margin-top:6px;cursor:pointer">Hapus riwayat</button></div>';
+    var r=list[i]; var dibayar=getDibayar(r); var sisa=getSisa(r); var isKasbon=r.metode.indexOf('Kasbon')>=0;
+    var warna=(isKasbon&&r.status!=='Lunas')?'background:#fef3c7;color:#92400e':(r.metode==='QR'?'background:#dbeafe;color:#1e40af':'background:#dcfce7;color:#166534');
+    var itemsHtml=''; if(r.items){ for(var j=0;j<r.items.length;j++){ itemsHtml+='<div style="display:flex;justify-content:space-between;padding:3px 0"><span>'+r.items[j].nama+' x'+r.items[j].qty+'</span><b>'+rp(r.items[j].subtotal||r.items[j].harga*r.items[j].qty)+'</b></div>'; } } else { itemsHtml=(r.jmlItem||0)+' item'; }
+    var infoBayar=''; if(isKasbon){ infoBayar='<div style="display:flex;justify-content:space-between;margin-top:8px;font-size:13px"><span>Sudah dibayar</span><b>'+rp(dibayar)+'</b></div><div style="display:flex;justify-content:space-between;font-size:13px"><span>Sisa kasbon</span><b style="color:#dc2626">'+rp(sisa)+'</b></div>'; }
+    var btnKasbon=''; if(isKasbon&&r.status!=='Lunas'){ btnKasbon='<button class="btn btn-green" style="margin-top:10px" onclick="lunasiKasbon('+r.id+',\'Cash\')">Lunas - Cash</button><button class="btn btn-dark" style="margin-top:8px" onclick="lunasiKasbon('+r.id+',\'QR\')">Lunas - QR</button><button class="btn" style="margin-top:8px;background:#fef3c7;color:#92400e" onclick="bayarSebagianKasbon('+r.id+')">Bayar Sebagian</button>'; }
+    out+='<div class="riwayat-card"><div style="display:flex;justify-content:space-between"><b>'+r.nama+'</b><span style="font-size:11px;padding:4px 8px;border-radius:20px;font-weight:700;'+warna+'">'+r.metode+' - '+(r.status||'Lunas')+'</span></div><small style="color:#888">'+r.tanggal+'</small><div style="margin-top:10px;background:#f8fafc;padding:10px;border-radius:10px;font-size:13px">'+itemsHtml+'</div><div style="display:flex;justify-content:space-between;margin-top:8px"><span>Total</span><b>'+rp(r.total)+'</b></div>'+infoBayar+btnKasbon+'<button onclick="hapusRiwayat('+r.id+')" style="border:none;background:none;color:#aaa;font-size:12px;margin-top:6px;cursor:pointer">Hapus riwayat</button></div>';
   }
   return out;
+}
+// KELOLA TOKO + SALDO
+function simpanToko(){
+  toko.nama=document.getElementById('tNama').value||'Cigar Mart';
+  toko.alamat=document.getElementById('tAlamat').value||'';
+  toko.telp=document.getElementById('tTelp').value||'';
+  toko.kasir=document.getElementById('tKasir').value||'Owner';
+  toko.strukAtas=document.getElementById('tStrukAtas').value||'';
+  toko.strukBawah=document.getElementById('tStrukBawah').value||'';
+  toko.tampilModal=document.getElementById('tTampilModal').checked;
+  toko.diskon=Number(document.getElementById('tDiskon').value||1000);
+  toko.batasKasbon=Number(document.getElementById('tBatasKasbon').value||0);
+  var uangBaru=Number(document.getElementById('tUangLaci').value||0);
+  var selisih=uangBaru-Number(toko.uangLaci||0);
+  toko.uangLaci=uangBaru;
+  if(selisih!==0){ saldo.cash+=selisih; }
+  var qrVal=document.getElementById('tQR').value; if(qrVal) toko.qr=qrVal;
+  saveToko(); saveSaldo(); render(); pindah('Kelola Toko'); alert('Pengaturan toko tersimpan!');
+}
+function uploadQR(input){
+  var f=input.files[0]; if(!f) return;
+  kompresFile(f,function(h){ document.getElementById('tQR').value=h; var p=document.getElementById('previewQR'); p.src=h; p.style.display='block'; });
+}
+function tambahBank(){
+  var bank=document.getElementById('bBank').value.trim(); var nama=document.getElementById('bNama').value.trim(); var rek=document.getElementById('bRek').value.trim(); var sal=Number(document.getElementById('bSaldo').value||0);
+  if(!bank||!nama) return alert('Isi nama bank & atas nama');
+  banks.push({id:Date.now(),bank:bank,nama:nama,rekening:rek,saldo:sal});
+  saveSaldo(); pindah('Saldo & Bank'); render(); alert('Akun bank ditambahkan');
+}
+function hapusBank(id){ if(confirm('Hapus akun bank ini? Saldonya tidak ikut terhapus dari total, pastikan sudah dipindah dulu.')){ banks=banks.filter(function(b){return b.id!==id}); saveSaldo(); pindah('Saldo & Bank'); render(); } }
+function pindahSaldo(){
+  var dari=document.getElementById('pDari').value; var ke=document.getElementById('pKe').value; var nom=Number(document.getElementById('pNominal').value||0);
+  if(!dari||!ke) return alert('Pilih dari & ke');
+  if(dari===ke) return alert('Dari & Ke tidak boleh sama');
+  if(!nom||nom<=0) return alert('Isi nominal');
+  if(walletSaldo(dari)<nom) return alert('Saldo '+walletNama(dari)+' tidak cukup! Saldo: '+rp(walletSaldo(dari)));
+  walletKurang(dari,nom); walletTambah(ke,nom);
+  mutasi.unshift({id:Date.now(),dari:walletNama(dari),ke:walletNama(ke),nominal:nom,tanggal:new Date().toLocaleString('id-ID')});
+  saveSaldo(); render(); pindah('Saldo & Bank'); alert('Berhasil pindah '+rp(nom)+' dari '+walletNama(dari)+' ke '+walletNama(ke));
+}
+function exportSemua(){
+  var data={toko:toko,produk:produk,riwayat:riwayat,saldo:saldo,banks:banks,mutasi:mutasi,tanggal:new Date().toLocaleString('id-ID')};
+  var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}); var url=URL.createObjectURL(blob); var a=document.createElement('a'); a.href=url; a.download='backup-cigar-mart.json'; a.click();
 }
 function pindah(nama){
   toggleDrawer(false);
   document.getElementById('judulTop').innerText=nama;
   if(nama==='Kasir'){ document.getElementById('page-Kasir').style.display='block'; document.getElementById('page-Lain').style.display='none'; return; }
-  document.getElementById('page-Kasir').style.display='none';
-  document.getElementById('page-Lain').style.display='block';
-  document.getElementById('judulLain').innerText=nama;
+  document.getElementById('page-Kasir').style.display='none'; document.getElementById('page-Lain').style.display='block'; document.getElementById('judulLain').innerText=nama;
   var isi='';
   if(nama==='Riwayat Transaksi'){ isi=buatHTMLRiwayat(riwayat); }
   if(nama==='Kasbon'){
     var list=riwayat.filter(function(r){ return r.metode.indexOf('Kasbon')>=0; });
-    var totalKasbon=0; var belum=0;
-    for(var i=0;i<list.length;i++){ if(list[i].status!=='Lunas'){ totalKasbon+=getSisa(list[i]); belum++; } }
+    var totalKasbon=0; var belum=0; for(var i=0;i<list.length;i++){ if(list[i].status!=='Lunas'){ totalKasbon+=getSisa(list[i]); belum++; } }
     isi='<div style="background:#fef3c7;padding:14px;border-radius:12px;margin-bottom:14px"><b>Total Kasbon Belum Lunas: '+rp(totalKasbon)+'</b><br><small>'+belum+' orang belum bayar</small></div>'+buatHTMLRiwayat(list);
   }
   if(nama==='Laporan'){
-    var today=getTanggalJualan().toLocaleDateString('id-ID');
-    var omzet=0, omzetCash=0, omzetQR=0, omzetKasbon=0, jmlHari=0;
-    for(var i=0;i<riwayat.length;i++){
-      var tglR = riwayat[i].tanggalSaja || (riwayat[i].tanggal ? String(riwayat[i].tanggal).split(',')[0] : '');
-      if(tglR===today){ omzet+=riwayat[i].total; jmlHari++; if(riwayat[i].metode==='Cash') omzetCash+=riwayat[i].total; if(riwayat[i].metode==='QR') omzetQR+=riwayat[i].total; if(riwayat[i].metode.indexOf('Kasbon')>=0) omzetKasbon+=riwayat[i].total; }
-    }
-    isi='<h2>'+rp(omzet)+'</h2><p>Omzet Tanggal Dipilih - '+jmlHari+' Transaksi</p><div style="background:#f8fafc;padding:12px;border-radius:10px">Cash: '+rp(omzetCash)+'<br>QR: '+rp(omzetQR)+'<br>Kasbon: '+rp(omzetKasbon)+'</div><br><button class="btn btn-dark" onclick="exportLaporan()">Export Laporan</button>';
+    var today=getTanggalJualan().toLocaleDateString('id-ID'); var omzet=0, omzetCash=0, omzetQR=0, omzetKasbon=0, jmlHari=0;
+    for(var i=0;i<riwayat.length;i++){ var tglR=riwayat[i].tanggalSaja||(riwayat[i].tanggal?String(riwayat[i].tanggal).split(',')[0]:''); if(tglR===today){ omzet+=riwayat[i].total; jmlHari++; if(riwayat[i].metode==='Cash') omzetCash+=riwayat[i].total; if(riwayat[i].metode==='QR') omzetQR+=riwayat[i].total; if(riwayat[i].metode.indexOf('Kasbon')>=0) omzetKasbon+=riwayat[i].total; } }
+    isi='<h2>'+rp(omzet)+'</h2><p>Omzet Tanggal Dipilih - '+jmlHari+' Transaksi</p><div style="background:#f8fafc;padding:12px;border-radius:10px">Cash: '+rp(omzetCash)+'<br>QR: '+rp(omzetQR)+'<br>Kasbon: '+rp(omzetKasbon)+'</div><div style="background:#fff;padding:12px;border-radius:10px;margin-top:10px"><b>Saldo Saat Ini</b><br>Cash: '+rp(saldo.cash)+'<br>QR: '+rp(saldo.qr)+'<br>Total Semua: '+rp(totalSemuaSaldo())+'</div><br><button class="btn btn-dark" onclick="exportLaporan()">Export Laporan</button>';
+  }
+  if(nama==='Saldo & Bank'){
+    var wl=walletList();
+    var kartu=''; for(var wi=0;wi<wl.length;wi++){ kartu+='<div class="saldo-item" style="background:'+wl[wi].warna+'"><small>'+wl[wi].nama+'</small><br><b style="font-size:18px">'+rp(wl[wi].saldo)+'</b></div>'; }
+    var opt=''; for(var oi=0;oi<wl.length;oi++){ opt+='<option value="'+wl[oi].id+'">'+wl[oi].nama+' - '+rp(wl[oi].saldo)+'</option>'; }
+    var bankHtml=''; if(!banks.length) bankHtml='<p style="color:#888">Belum ada akun bank</p>'; else { for(var bi=0;bi<banks.length;bi++){ bankHtml+='<div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:#f8fafc;border-radius:10px;margin-bottom:8px"><span><b>'+banks[bi].bank+'</b><br><small>'+banks[bi].nama+' - '+banks[bi].rekening+'</small><br><b>'+rp(banks[bi].saldo)+'</b></span><button onclick="hapusBank('+banks[bi].id+')" style="border:none;background:#fee;color:#ef4444;padding:6px 10px;border-radius:8px">Hapus</button></div>'; } }
+    var mutHtml=''; if(!mutasi.length) mutHtml='<p style="color:#888">Belum ada pindah saldo</p>'; else { for(var mi=0;mi<mutasi.length;mi++){ mutHtml+='<div style="padding:8px 0;border-bottom:1px solid #eee;font-size:13px"><b>'+rp(mutasi[mi].nominal)+'</b> '+mutasi[mi].dari+' → '+mutasi[mi].ke+'<br><small style="color:#888">'+mutasi[mi].tanggal+'</small></div>'; } }
+    isi='<div class="box"><b>Total Semua Saldo: '+rp(totalSemuaSaldo())+'</b><div class="saldo-grid" style="margin-top:10px">'+kartu+'</div></div><div class="box"><h3 style="margin:0 0 10px">Pindah Saldo</h3><label>Dari</label><select id="pDari">'+opt+'</select><label>Ke</label><select id="pKe">'+opt+'</select><label>Nominal</label><input id="pNominal" type="number" placeholder="cth: 50000"><button class="btn btn-dark" onclick="pindahSaldo()">Pindah Saldo</button><small style="color:#888">Contoh: Cash 200, QR 100, pindah 50 Cash → QR jadi Cash 150, QR 150.</small></div><div class="box"><h3 style="margin:0 0 10px">Tambah Akun Bank</h3><input id="bBank" placeholder="Nama Bank, cth: BCA"><input id="bNama" placeholder="Atas Nama"><input id="bRek" placeholder="No Rekening"><input id="bSaldo" type="number" placeholder="Saldo Awal"><button class="btn btn-green" onclick="tambahBank()">+ Tambah Bank</button><div style="margin-top:12px">'+bankHtml+'</div></div><div class="box"><h3 style="margin:0 0 10px">Riwayat Pindah Saldo</h3>'+mutHtml+'</div>';
   }
   if(nama==='Kelola Produk'){
     isi='<p>'+produk.length+' Produk</p>';
-    for(var i=0;i<produk.length;i++){
-      var p=produk[i];
-      var img = p.foto ? '<img src="'+p.foto+'" style="width:45px;height:45px;object-fit:cover;border-radius:8px">' : '';
-      isi += '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:#fff;border-radius:10px;margin-bottom:8px"><span style="display:flex;gap:10px;align-items:center">'+img+'<span><b>'+p.nama+'</b><br>'+rp(p.harga)+' - Stok '+p.stok+'<br><small>Modal: '+rp(p.modal||0)+' | Untung: '+rp(p.harga-(p.modal||0))+'</small>'+'</span></span><span><button onclick="bukaEdit('+p.id+')" style="border:none;background:#dbeafe;color:#2563eb;padding:6px 12px;border-radius:8px">Edit</button> <button onclick="hapusProduk('+p.id+')" style="border:none;background:#fee;color:#ef4444;padding:6px 12px;border-radius:8px">Hapus</button></span></div>';
-    }
-    isi += '<br><button class="btn btn-green" onclick="openModal(\'modalProduk\')">+ Buat Produk</button>';
+    for(var i=0;i<produk.length;i++){ var p=produk[i]; var img=p.foto?'<img src="'+p.foto+'" style="width:45px;height:45px;object-fit:cover;border-radius:8px">':''; isi+='<div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:#fff;border-radius:10px;margin-bottom:8px"><span style="display:flex;gap:10px;align-items:center">'+img+'<span><b>'+p.nama+'</b><br>'+rp(p.harga)+' - Stok '+p.stok+'<br><small>Modal: '+rp(p.modal||0)+' | Untung: '+rp(p.harga-(p.modal||0))+'</small></span></span><span><button onclick="bukaEdit('+p.id+')" style="border:none;background:#dbeafe;color:#2563eb;padding:6px 12px;border-radius:8px">Edit</button> <button onclick="hapusProduk('+p.id+')" style="border:none;background:#fee;color:#ef4444;padding:6px 12px;border-radius:8px">Hapus</button></span></div>'; }
+    isi+='<br><button class="btn btn-green" onclick="openModal(\'modalProduk\')">+ Buat Produk</button>';
   }
-  if(nama==='Kelola Meja'){ isi='<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'; for(var m=1;m<=6;m++){ isi+='<div style="background:#fff;padding:20px;text-align:center;border-radius:12px"><b>Meja '+m+'</b><br><small>Kosong</small></div>'; } isi+='</div>'; }
-  if(nama==='Kelola Toko'){ isi='<div style="background:#fff;padding:14px;border-radius:12px"><b>Cigar Mart</b><br><small>Outlet utama</small><br><br><input id="namaToko" value="Cigar Mart"><button class="btn btn-dark" onclick="alert(\'Tersimpan!\')">Simpan</button></div>'; }
+  if(nama==='Kelola Toko'){
+    isi='<div class="box"><h3 style="margin:0 0 10px">1. Identitas Toko</h3><label>Nama Toko</label><input id="tNama" value="'+(toko.nama||'')+'"><label>Alamat</label><input id="tAlamat" value="'+(toko.alamat||'')+'"><label>No WA / Telp</label><input id="tTelp" value="'+(toko.telp||'')+'"><label>Nama Kasir / Owner</label><input id="tKasir" value="'+(toko.kasir||'')+'"></div><div class="box"><h3 style="margin:0 0 10px">2. Struk</h3><label>Teks Atas Struk</label><input id="tStrukAtas" value="'+(toko.strukAtas||'')+'" placeholder="cth: Jl. Raya No. 1"><label>Teks Bawah Struk</label><input id="tStrukBawah" value="'+(toko.strukBawah||'')+'"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="tTampilModal" '+(toko.tampilModal?'checked':'')+' style="width:auto"> Tampilkan Modal di Laporan</label></div><div class="box"><h3 style="margin:0 0 10px">3. Pembayaran - QR Merchant</h3><input type="file" accept="image/*" onchange="uploadQR(this)"><img id="previewQR" src="'+(toko.qr||'')+'" style="width:180px;height:180px;object-fit:contain;display:'+(toko.qr?'block':'none')+';margin-bottom:10px;background:#fff;border-radius:10px"><input type="hidden" id="tQR" value="'+(toko.qr||'')+'"><small style="color:#888">QR ini akan muncul saat pembeli pilih metode QR.</small></div><div class="box"><h3 style="margin:0 0 10px">4. Pengaturan Jualan</h3><label>Diskon per Item (Rp)</label><input id="tDiskon" type="number" value="'+(toko.diskon||1000)+'"><label>Batas Kasbon per Orang (0 = tanpa batas)</label><input id="tBatasKasbon" type="number" value="'+(toko.batasKasbon||0)+'"><label>Uang di Laci - Saldo Awal Cash (Rp)</label><input id="tUangLaci" type="number" value="'+(toko.uangLaci||0)+'"><small style="color:#888">Ubah angka ini = Saldo Cash ikut berubah. Saldo Cash sekarang: '+rp(saldo.cash)+'</small></div><div class="box"><h3 style="margin:0 0 10px">5. Data</h3><button class="btn btn-dark" onclick="exportSemua()">Export Semua Data (Backup)</button><button class="btn" style="background:#fee;color:#ef4444;margin-top:8px" onclick="resetData()">Reset / Pulihkan Produk</button></div><button class="btn btn-green" onclick="simpanToko()">Simpan Pengaturan Toko</button>';
+  }
   if(nama==='Pelanggan'){ isi='<div style="background:#fff;padding:14px;border-radius:12px"><input id="namaPel" placeholder="Nama pelanggan"><button class="btn btn-dark" onclick="tambahPelanggan()">+ Tambah Pelanggan</button><br>'; if(pelanggan.length){ for(var i=0;i<pelanggan.length;i++){ isi+='<div style="padding:8px 0;border-bottom:1px solid #eee">'+pelanggan[i]+'</div>'; } } else { isi+='<p>Belum ada pelanggan</p>'; } isi+='</div>'; }
-  if(nama==='Toko Online'){ isi='<div style="background:#fff;padding:14px;border-radius:12px"><p>Toko Online kamu aktif</p><p>Link: <b>cigarmart.toko.online</b></p><button class="btn btn-green">Bagikan Link Toko</button></div>'; }
-  if(nama==='Bantuan'){ isi='<div style="background:#fff;padding:14px;border-radius:12px"><p>Butuh bantuan? Hubungi CS di WhatsApp.</p><button class="btn btn-green">Chat Bantuan</button></div>'; }
   document.getElementById('isiLain').innerHTML=isi;
 }
-function tambahPelanggan(){
-  var n=document.getElementById('namaPel').value; if(!n) return;
-  pelanggan.push(n); localStorage.setItem('cigar_pelanggan', JSON.stringify(pelanggan)); pindah('Pelanggan');
-}
+function tambahPelanggan(){ var n=document.getElementById('namaPel').value; if(!n) return; pelanggan.push(n); localStorage.setItem('cigar_pelanggan',JSON.stringify(pelanggan)); pindah('Pelanggan'); }
 function exportLaporan(){
-  var txt='LAPORAN CIGAR MART\n\n';
-  for(var i=0;i<riwayat.length;i++){
-    var r=riwayat[i];
-    var itemsTxt='';
-    if(r.items){ for(var j=0;j<r.items.length;j++){ itemsTxt += r.items[j].nama + ' x' + r.items[j].qty + ', '; } }
-    txt += r.tanggal + ' | ' + r.nama + ' | ' + r.metode + ' | ' + (r.status||'') + ' | Total ' + rp(r.total) + ' | Dibayar ' + rp(getDibayar(r)) + ' | Sisa ' + rp(getSisa(r)) + '\n  Items: ' + itemsTxt + '\n\n';
-  }
-  var blob = new Blob([txt], {type:'text/plain'});
-  var url = URL.createObjectURL(blob);
-  var a=document.createElement('a');
-  a.href=url;
-  a.download='laporan-cigar-mart.txt';
-  a.click();
+  var txt=(toko.strukAtas||'')+'\nLAPORAN '+(toko.nama||'Cigar Mart')+'\n'+(toko.alamat||'')+'\n\n';
+  for(var i=0;i<riwayat.length;i++){ var r=riwayat[i]; var itemsTxt=''; if(r.items){ for(var j=0;j<r.items.length;j++){ itemsTxt+=r.items[j].nama+' x'+r.items[j].qty+', '; } } txt+=r.tanggal+' | '+r.nama+' | '+r.metode+' | '+(r.status||'')+' | Total '+rp(r.total)+' | Dibayar '+rp(getDibayar(r))+' | Sisa '+rp(getSisa(r))+'\n  Items: '+itemsTxt+'\n\n'; }
+  txt+='\nSaldo: Cash '+rp(saldo.cash)+' | QR '+rp(saldo.qr)+' | Total '+rp(totalSemuaSaldo())+'\n'+(toko.strukBawah||'');
+  var blob=new Blob([txt],{type:'text/plain'}); var url=URL.createObjectURL(blob); var a=document.createElement('a'); a.href=url; a.download='laporan-cigar-mart.txt'; a.click();
 }
 try{render();}catch(e){document.body.innerHTML='<h1 style="padding:20px;font-family:sans-serif">ERROR: '+e.message+'</h1>';}
 </script>
 </body>
-  </html>
+</html>
