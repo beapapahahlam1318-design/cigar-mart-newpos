@@ -426,7 +426,7 @@ function pindah(nama){
     for(var i=0;i<produk.length;i++){
       var p=produk[i];
       var img = p.foto ? '<img src="'+p.foto+'" style="width:45px;height:45px;object-fit:cover;border-radius:8px">' : '';
-      isi += '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:#fff;border-radius:10px;margin-bottom:8px"><span style="display:flex;gap:10px;align-items:center">'+img+'<span><b>'+p.nama+'</b><br>'+rp(p.harga)+' - Stok '+p.stok+'</span></span><span><button onclick="bukaEdit('+p.id+')" style="border:none;background:#dbeafe;color:#2563eb;padding:6px 12px;border-radius:8px">Edit</button> <button onclick="hapusProduk('+p.id+')" style="border:none;background:#fee;color:#ef4444;padding:6px 12px;border-radius:8px">Hapus</button></span></div>';
+      isi += '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:#fff;border-radius:10px;margin-bottom:8px"><span style="display:flex;gap:10px;align-items:center">'+img+'<span><b>'+p.nama+'</b><br>'+rp(p.harga)+' - Stok '+p.stok+'<br><small>Modal: '+rp(p.modal||0)+' | Untung: '+rp(p.harga-(p.modal||0))+'</small>'+'</span></span><span><button onclick="bukaEdit('+p.id+')" style="border:none;background:#dbeafe;color:#2563eb;padding:6px 12px;border-radius:8px">Edit</button> <button onclick="hapusProduk('+p.id+')" style="border:none;background:#fee;color:#ef4444;padding:6px 12px;border-radius:8px">Hapus</button></span></div>';
     }
     isi += '<br><button class="btn btn-green" onclick="openModal(\'modalProduk\')">+ Buat Produk</button>';
   }
