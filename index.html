@@ -120,6 +120,7 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #ddd;ma
   <h3>Buat Produk</h3>
   <input id="pNama" placeholder="Nama produk, cth: ANGKER SPLASH">
   <input id="pHarga" type="number" placeholder="Harga, cth: 15000">
+  <input id="pModal" type="number" placeholder="Harga Modal, cth: 10000">
   <input id="pStok" type="number" placeholder="Stok">
   <select id="pKat"><option>Minuman</option><option>Makanan</option><option>Rokok</option><option>Lainnya</option></select>
   <label style="font-size:13px;font-weight:700">Foto Produk (otomatis dikompres)</label>
@@ -317,11 +318,11 @@ function hapusProduk(id){
 }
 function simpanProduk(){
   var nama=document.getElementById('pNama').value.trim();
-  var harga=Number(document.getElementById('pHarga').value);
+var harga=Number(document.getElementById('pHarga').value);var modal=Number(document.getElementById('pModal').value||0);
   if(!nama || !harga) return alert('Isi nama & harga');
-  produk.push({id:Date.now(), nama:nama, harga:harga, stok:Number(document.getElementById('pStok').value||0), kat:document.getElementById('pKat').value, foto:document.getElementById('pFoto').value||''});
+  produk.push({id:Date.now(), nama:nama, harga:harga, modal:modal, stok:Number(document.getElementById('pStok').value||0), kat:document.getElementById('pKat').value, foto:document.getElementById('pFoto').value||''});
   save(); closeModal('modalProduk'); render();
-  document.getElementById('pNama').value=''; document.getElementById('pHarga').value=''; document.getElementById('pStok').value=''; document.getElementById('pFoto').value=''; document.getElementById('pFotoFile').value=''; document.getElementById('previewImg').style.display='none'; document.getElementById('infoFoto').innerText='';
+  document.getElementById('pNama').value=''; document.getElementById('pHarga').value=''; document.getElementById('pModal').value=''; document.getElementById('pStok').value=''; document.getElementById('pFoto').value=''; document.getElementById('pFotoFile').value=''; document.getElementById('previewImg').style.display='none'; document.getElementById('infoFoto').innerText='';
   alert('Produk berhasil ditambahkan');
 }
 function bukaEdit(id){
