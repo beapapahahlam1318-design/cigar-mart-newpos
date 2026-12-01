@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cigar Mart - POS</title>
+<style>
+*{box-sizing:border-box;font-family:system-ui,Arial,sans-serif}
+body{margin:0;background:#f8f8f8}
+.top{background:#5b21b6;color:#fff;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10}
+.top b{font-size:18px}
+.top button{background:none;border:none;color:#fff;font-size:22px}
+.tabs{display:flex;background:#eee;border-radius:30px;padding:4px;margin:14px}
+.tabs button{flex:1;border:none;padding:10px;border-radius:24px;background:transparent;font-weight:600}
+.tabs button.active{background:#0f2a44;color:#fff}
+.filter{display:flex;justify-content:space-between;align-items:center;padding:0 16px;font-size:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:14px}
+.card{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 1px 5px rgba(0,0,0,.08)}
+.card img{width:100%;height:130px;object-fit:cover;background:#ffe9b8}
+.card .in{padding:10px;position:relative}
+.card b{font-size:13px;text-transform:uppercase;line-height:1.3;display:block;min-height:34px}
+.card small{color:#888}
+.card .price{font-weight:700;margin-top:4px}
+.plus{position:absolute;right:10px;top:-18px;width:36px;height:36px;border-radius:50%;background:#fff;border:none;box-shadow:0 2px 6px rgba(0,0,0,.2);font-size:22px}
+.buat{margin:0 14px 14px;background:#fff;border:1.5px solid #0f2a44;border-radius:14px;padding:13px;width:calc(100% - 28px);font-weight:700}
+.drawer{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;z-index:50}
+.drawer.open{display:block}
+.side{background:#fff;width:85%;max-width:330px;height:100%;padding:18px;overflow:auto}
+.outlet{display:flex;justify-content:space-between;align-items:center}
+.outlet small{color:#666}
+.profile{display:flex;gap:10px;align-items:center;margin:20px 0}
+.avatar{width:44px;height:44px;border-radius:50%;background:#eee;display:flex;align-items:center;justify-content:center;font-size:22px}
+.premium{background:#0f2a44;color:#fff;font-size:11px;padding:6px 18px;border-radius:20px;font-weight:800}
+.menu-item{display:flex;gap:14px;align-items:center;padding:13px 4px;font-size:15px;font-weight:500;cursor:pointer;border-bottom:1px solid #f1f1f1}
+.menu-item span{font-size:20px}
+.badge{background:#22c55e;color:#fff;font-size:11px;padding:4px 12px;border-radius:20px;margin-left:auto}
+.bottom{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #eee;padding:12px;display:none;z-index:20}
+.bottom.show{display:block}
+input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #ddd;margin-bottom:10px}
+.btn{width:100%;padding:13px;border:none;border-radius:12px;font-weight:800;font-size:15px}
+.btn-green{background:#16a34a;color:#fff}
+.btn-dark{background:#0f2a44;color:#fff}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:60}
+.modal.open{display:flex}
+.sheet{background:#fff;width:100%;max-height:90vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px}
+.cart-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px dashed #eee}
+.qty button{width:30px;height:30px;border-radius:8px;border:1px solid #ddd;background:#fff}
+table{width:100%;border-collapse:collapse;font-size:13px} th,td{padding:8px;border-bottom:1px solid #eee;text-align:left}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <button onclick="toggleDrawer(true)">☰</button><b id="judulTop">Kasir</b><button onclick="cariProduk()">🔍</button>
+</div>
+
+<!-- DRAWER -->
+<div class="drawer" id="drawer" onclick="toggleDrawer(false)">
+<div class="side" onclick="event.stopPropagation()">
+  <div class="outlet"><div><small>Outlet:</small><br><b>Cigar Mart</b></div><b>›</b></div>
+  <div class="profile"><div class="avatar">👤</div><div style="flex:1"><b>-</b><br><small>Owner</small></div><span class="premium">PREMIUM</span></div>
+  <div><b>14 hari lagi ›</b><div style="height:8px;background:#eee;border-radius:10px;margin-top:6px"><div style="width:30%;height:8px;background:#3b82f6;border-radius:10px"></div></div></div>
+  <div style="margin-top:14px">
+    <div class="menu-item" onclick="pindah('Kasir')"><span>🧾</span> Kasir</div>
+    <div class="menu-item" onclick="pindah('Riwayat Transaksi')"><span>📋</span> Riwayat Transaksi</div>
+    <div class="menu-item" onclick="pindah('Laporan')"><span>📊</span> Laporan</div>
+    <div class="menu-item" onclick="pindah('Kelola Meja')"><span>🪑</span> Kelola Meja</div>
+    <div class="menu-item" onclick="pindah('Kelola Produk')"><span>⚙️</span> Kelola Produk</div>
+    <div class="menu-item" onclick="pindah('Kelola Toko')"><span>🏪</span> Kelola Toko</div>
+    <div class="menu-item" onclick="pindah('Pelanggan')"><span>👥</span> Pelanggan</div>
+    <div class="menu-item" onclick="pindah('Toko Online')"><span>🛍️</span> Toko Online <span class="badge">Baru</span></div>
+    <div class="menu-item" onclick="pindah('Bantuan')"><span>🎧</span> Bantuan</div>
+  </div>
+  <div style="margin-top:24px"><small><b>Pembaruan Terakhir:</b><br>Selasa, 01 Desember 2026 (01:58)</small><br><br><small><b>APP POST. version v1.54.14</b></small></div>
+</div>
+</div>
+
+<!-- HALAMAN KASIR -->
+<div id="page-Kasir">
+  <div class="tabs">
+    <button class="active" onclick="setTab(this,'Katalog')">⊞ Katalog</button>
+    <button onclick="setTab(this,'Manual')">✎ Manual</button>
+    <button onclick="setTab(this,'Pesanan')">🧾 Pesanan <span id="jmlPesanan"></span></button>
+  </div>
+  <div class="filter"><span id="labelKategori">Semua Produk</span><span>▽ &nbsp; ⛶ &nbsp; ☰</span></div>
+  <div id="areaKatalog">
+    <div class="grid" id="listProduk"></div>
+    <button class="buat" onclick="openModal('modalProduk')">⊕ &nbsp; Buat Produk</button>
+  </div>
+  <div id="areaManual" style="display:none;padding:14px">
+    <div style="background:#fff;padding:14px;border-radius:12px">
+      <b>Input Manual</b><p style="color:#888;font-size:13px">Untuk produk tanpa katalog</p>
+      <input id="mNama" placeholder="Nama produk">
+      <input id="mHarga" type="number" placeholder="Harga">
+      <input id="mQty" type="number" value="1" placeholder="Jumlah">
+      <button class="btn btn-dark" onclick="tambahManual()">+ Tambah ke Pesanan</button>
+    </div>
+  </div>
+  <div id="areaPesanan" style="display:none;padding:14px"><div id="listPesanan" style="background:#fff;border-radius:12px;padding:14px"></div></div>
+</div>
+
+<!-- HALAMAN LAIN -->
+<div id="page-Lain" style="display:none;padding:16px">
+  <div style="background:#fff;border-radius:14px;padding:16px">
+    <h3 id="judulLain">Laporan</h3>
+    <div id="isiLain"></div>
+  </div>
+</div>
+
+<!-- BOTTOM CART -->
+<div class="bottom" id="bottomCart">
+  <div style="display:flex;justify-content:space-between"><b><span id="totalItem">0</span> Item</b><b id="totalHarga">Rp 0</b></div>
+  <button class="btn btn-green" style="margin-top:10px" onclick="openModal('modalBayar')">LANJUT KE PEMBAYARAN →</button>
+</div>
+
+<!-- MODAL PRODUK -->
+<div class="modal" id="modalProduk"><div class="sheet">
+  <h3>Buat Produk</h3>
+  <input id="pNama" placeholder="Nama produk, cth: ANGKER SPLASH">
+  <input id="pHarga" type="number" placeholder="Harga, cth: 15000">
+  <input id="pStok" type="number" placeholder="Stok">
+  <select id="pKat"><option>Minuman</option><option>Makanan</option><option>Rokok</option><option>Lainnya</option></select>
+  <input id="pFoto" placeholder="Link foto (opsional)">
+  <button class="btn btn-green" onclick="simpanProduk()">Simpan</button>
+  <button class="btn" onclick="closeModal('modalProduk')" style="background:#eee;margin-top:8px">Batal</button>
+</div></div>
+
+<!-- MODAL BAYAR -->
+<div class="modal" id="modalBayar"><div class="sheet">
+  <h3>💳 Pembayaran</h3>
+  <div id="detailBayar"></div>
+  <label>Metode</label>
+  <select id="metode"><option>Tunai</option><option>QRIS</option><option>Transfer</option></select>
+  <label>Uang Dibayar</label>
+  <input id="uangBayar" type="number" placeholder="0">
+  <div style="display:flex;justify-content:space-between"><span>Kembalian</span><b id="kembalian">Rp 0</b></div><br>
+  <button class="btn btn-green" onclick="bayar()">✅ BAYAR</button>
+  <button class="btn" onclick="closeModal('modalBayar')" style="background:#eee;margin-top:8px">Batal</button>
+</div></div>
+
+<script>
+let produk = JSON.parse(localStorage.getItem('cigar_produk')||'null') || [
+  {id:1,nama:'ANGKER SPLASH MANGGO',harga:15000,stok:99,kat:'Minuman',foto:'https://images.unsplash.com/photo-1554866585-cd94860890b7?w=400'},
+  {id:2,nama:'ESTE MELON',harga:15000,stok:99,kat:'Minuman',foto:'https://images.unsplash.com/photo-1541544741938-0af808871cc0?w=400'},
+];
+let cart=[]; let riwayat=JSON.parse(localStorage.getItem('cigar_riwayat')||'[]');
+let pelanggan=JSON.parse(localStorage.getItem('cigar_pelanggan')||'[]');
+function rp(n){return 'Rp'+Number(n||0).toLocaleString('id-ID')}
+function save(){localStorage.setItem('cigar_produk',JSON.stringify(produk));localStorage.setItem('cigar_riwayat',JSON.stringify(riwayat))}
+function toggleDrawer(o){document.getElementById('drawer').classList.toggle('open',o)}
+function openModal(id){document.getElementById(id).classList.add('open')}
+function closeModal(id){document.getElementById(id).classList.remove('open')}
+function render(){
+  document.getElementById('listProduk').innerHTML=produk.map(p=>`
+  <div class="card"><img src="${p.foto||'https://via.placeholder.com/300x200?text='+encodeURIComponent(p.nama)}">
+  <div class="in"><button class="plus" onclick="addCart(${p.id})">+</button><b>${p.nama}</b><small>- • Stok ${p.stok}</small><div class="price">${rp(p.harga)}</div><small style="color:#ef4444;cursor:pointer" onclick="hapusProduk(${p.id})">Hapus</small></div></div>`).join('');
+  let total=cart.reduce((a,c)=>a+c.qty*produk.find(p=>p.id===c.id).harga,0);
+  let jml=cart.reduce((a,c)=>a+c.qty,0);
+  document.getElementById('bottomCart').classList.toggle('show',jml>0);
+  document.getElementById('totalItem').innerText=jml;
+  document.getElementById('totalHarga').innerText=rp(total);
+  document.getElementById('jmlPesanan').innerText=jml?`(${jml})`:'';
+  let html=cart.length?cart.map(c=>{let p=produk.find(x=>x.id===c.id);return `<div class="cart-row"><div><b>${p.nama}</b><br><small>${rp(p.harga)} x ${c.qty}</small></div><div><b>${rp(p.harga*c.qty)}</b><div class="qty"><button onclick="ubahQty(${c.id},-1)">-</button> ${c.qty} <button onclick="ubahQty(${c.id},1)">+</button></div></div></div>`}).join(''):'<p>Belum ada pesanan</p>';
+  document.getElementById('listPesanan').innerHTML=html;
+  if(document.getElementById('modalBayar').classList.contains('open')) updateBayar();
+}
+function addCart(id){let p=produk.find(x=>x.id===id);let c=cart.find(x=>x.id===id);if(c)c.qty++;else cart.push({id,qty:1});render()}
+function ubahQty(id,d){let c=cart.find(x=>x.id===id);c.qty+=d;if(c.qty<=0)cart=cart.filter(x=>x.id!==id);render()}
+function hapusProduk(id){if(confirm('Hapus produk?')){produk=produk.filter(p=>p.id!==id);save();render()}}
+function simpanProduk(){let nama=document.getElementById('pNama').value;let harga=Number(document.getElementById('pHarga').value);if(!nama||!harga)return alert('Isi nama & harga');produk.push({id:Date.now(),nama,harga,stok:Number(document.getElementById('pStok').value||0),kat:document.getElementById('pKat').value,foto:document.getElementById('pFoto').value});save();closeModal('modalProduk');render()}
+function tambahManual(){let nama=document.getElementById('mNama').value;let harga=Number(document.getElementById('mHarga').value);let qty=Number(document.getElementById('mQty').value||1);if(!nama||!harga)return alert('Isi nama & harga');let id=Date.now();produk.push({id,nama,harga,stok:999,kat:'Manual',foto:''});cart.push({id,qty});save();render();alert('Ditambahkan!')}
+function setTab(el,tab){document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));el.classList.add('active');document.getElementById('areaKatalog').style.display=tab==='Katalog'?'block':'none';document.getElementById('areaManual').style.display=tab==='Manual'?'block':'none';document.getElementById('areaPesanan').style.display=tab==='Pesanan'?'block':'none'}
+function pindah(nama){toggleDrawer(false);document.getElementById('judulTop').innerText=nama;if(nama==='Kasir'){document.getElementById('page-Kasir').style.display='block';document.getElementById('page-Lain').style.display='none';return}document.getElementById('page-Kasir').style.display='none';document.getElementById('page-Lain').style.display='block';document.getElementById('judulLain').innerText=nama;let isi='';
+if(nama==='Riwayat Transaksi'){isi=riwayat.length?riwayat.map(r=>`<div style="padding:10px 0;border-bottom:1px solid #eee"><b>${r.tanggal}</b><br>${r.items} item • ${r.metode}<br><b>${rp(r.total)}</b></div>`).join(''):'<p>Belum ada transaksi</p>'}
+if(nama==='Laporan'){let omzet=riwayat.reduce((a,b)=>a+b.total,0);isi=`<h2>${rp(omzet)}</h2><p>Total Omzet • ${riwayat.length} Transaksi</p><button class="btn btn-dark" onclick="exportLaporan()">📥 Export Laporan</button>`}
+if(nama==='Kelola Produk'){isi=`<p>${produk.length} Produk</p>`+produk.map(p=>`<div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #eee"><span><b>${p.nama}</b><br>${rp(p.harga)} • Stok ${p.stok}</span><button onclick="hapusProduk(${p.id})" style="border:none;background:#fee;color:#ef4444;padding:6px 12px;border-radius:8px">Hapus</button></div>`).join('')+`<br><button class="btn btn-green" onclick="openModal('modalProduk')">+ Buat Produk</button>`}
+if(nama==='Kelola Meja'){isi=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${[1,2,3,4,5,6].map(i=>`<div style="background:#f1f5f9;padding:20px;text-align:center;border-radius:12px"><b>Meja ${i}</b><br><small>Kosong</small></div>`).join('')}</div>`}
+if(nama==='Kelola Toko'){isi=`<b>Cigar Mart</b><br><small>Outlet utama</small><br><br><input id="namaToko" value="Cigar Mart" placeholder="Nama Toko"><button class="btn btn-dark" onclick="alert('Tersimpan!')">Simpan</button>`}
+if(nama==='Pelanggan'){isi=`<input id="namaPel" placeholder="Nama pelanggan"><button class="btn btn-dark" onclick="tambahPelanggan()">+ Tambah Pelanggan</button><br>`+(pelanggan.map(p=>`<div style="padding:8px 0;border-bottom:1px solid #eee">👤 ${p}</div>`).join('')||'<p>Belum ada pelanggan</p>')}
+if(nama==='Toko Online'){isi=`<p>Toko Online kamu aktif ✅</p><p>Link: <b>cigarmart.toko.online</b></p><button class="btn btn-green">Bagikan Link Toko</button>`}
+if(nama==='Bantuan'){isi=`<p>Butuh bantuan? Hubungi CS kami di WhatsApp.</p><button class="btn btn-green">💬 Chat Bantuan</button>`}
+document.getElementById('isiLain').innerHTML=isi;}
+function tambahPelanggan(){let n=document.getElementById('namaPel').value;if(!n)return;pelanggan.push(n);localStorage.setItem('cigar_pelanggan',JSON.stringify(pelanggan));pindah('Pelanggan')}
+function cariProduk(){let q=prompt('Cari produk:');if(!q)return;let hasil=produk.filter(p=>p.nama.toLowerCase().includes(q.toLowerCase()));if(hasil.length)alert('Ketemu: '+hasil.map(p=>p.nama).join(', '));else alert('Tidak ketemu')}
+function updateBayar(){let total=cart.reduce((a,c)=>a+c.qty*produk.find(p=>p.id===c.id).harga,0);document.getElementById('detailBayar').innerHTML=cart.map(c=>{let p=produk.find(x=>x.id===c.id);return `<div style="display:flex;justify-content:space-between"><span>${p.nama} x${c.qty}</span><b>${rp(p.harga*c.qty)}</b></div>`}).join('')+`<hr><div style="display:flex;justify-content:space-between"><b>Total</b><b>${rp(total)}</b></div>`;let bayar=Number(document.getElementById('uangBayar').value||0);document.getElementById('kembalian').innerText=rp(Math.max(0,bayar-total));document.getElementById('uangBayar').oninput=updateBayar;if(document.getElementById('metode').value!=='Tunai')document.getElementById('uangBayar').value=total;}
+function bayar(){let total=cart.reduce((a,c)=>a+c.qty*produk.find(p=>p.id===c.id).harga,0);let bayarVal=Number(document.getElementById('uangBayar').value||0);let metode=document.getElementById('metode').value;if(metode==='Tunai'&&bayarVal<total)return alert('Uang kurang!');cart.forEach(c=>{let p=produk.find(x=>x.id===c.id);p.stok=Math.max(0,p.stok-c.qty)});riwayat.unshift({tanggal:new Date().toLocaleString('id-ID'),total,metode,items:cart.reduce((a,c)=>a+c.qty,0)});save();alert('Berhasil! Kembalian: '+rp(Math.max(0,bayarVal-total)));cart=[];closeModal('modalBayar');document.getElementById('uangBayar').value='';render();}
+function exportLaporan(){let txt='LAPORAN CIGAR MART\n'+riwayat.map(r=>`${r.tanggal} - ${r.items} item - ${r.metode} - ${rp(r.total)}`).join('\n');let a=document.createElement('a');a.href='data:text/plain,'+encodeURIComponent(txt);a.download='laporan-cigar-mart.txt';a.click()}
+document.getElementById('modalBayar').addEventListener('click',e=>{if(e.target.id==='modalBayar')closeModal('modalBayar')});
+render();
+</script>
+</body>
+  </html>
