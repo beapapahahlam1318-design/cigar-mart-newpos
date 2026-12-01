@@ -52,6 +52,11 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #ddd;ma
 .lap-card{padding:12px;border-radius:12px;background:#fff}
 .filter-btn{padding:8px 12px;border-radius:20px;border:1px solid #ddd;background:#fff;font-weight:700;font-size:12px;cursor:pointer}
 .filter-btn.active{background:#5b21b6;color:#fff;border-color:#5b21b6}
+.act-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.act-btn{padding:14px 6px;border-radius:14px;border:none;font-weight:800;font-size:13px;cursor:pointer;line-height:1.2}
+.tab-row{display:flex;gap:6px;overflow:auto;padding-bottom:4px}
+.tab-btn{padding:8px 14px;border-radius:20px;border:1px solid #ddd;background:#fff;font-weight:700;font-size:12px;white-space:nowrap;cursor:pointer}
+.tab-btn.active{background:#0f2a44;color:#fff;border-color:#0f2a44}
 </style>
 </head>
 <body>
@@ -183,6 +188,9 @@ let tanggalPilihan=null;
 try{ let savedTgl=localStorage.getItem('cigar_tanggal_manual'); if(savedTgl){ tanggalPilihan=new Date(savedTgl+'T12:00:00'); } }catch(e){}
 let laporanFilter='hari';
 let laporanTanggalManual='';
+let saldoForm=null;
+let saldoTab='semua';
+let showBankForm=false;
 function getTanggalJualan(){ return tanggalPilihan||new Date(); }
 function gantiTanggal(){ let v=document.getElementById('tanggalManual').value; if(!v){ tanggalPilihan=null; localStorage.removeItem('cigar_tanggal_manual'); } else { tanggalPilihan=new Date(v+'T12:00:00'); localStorage.setItem('cigar_tanggal_manual',v); } updateTanggal(); }
 function resetTanggal(){ tanggalPilihan=null; localStorage.removeItem('cigar_tanggal_manual'); document.getElementById('tanggalManual').value=''; updateTanggal(); }
@@ -357,7 +365,7 @@ function tambahBank(){
   var bank=document.getElementById('bBank').value.trim(); var nama=document.getElementById('bNama').value.trim(); var rek=document.getElementById('bRek').value.trim(); var sal=Number(document.getElementById('bSaldo').value||0);
   if(!bank||!nama) return alert('Isi nama bank & atas nama');
   banks.push({id:Date.now(),bank:bank,nama:nama,rekening:rek,saldo:sal});
-  saveSaldo(); pindah('Saldo & Bank'); render(); alert('Akun bank ditambahkan');
+  showBankForm=false; saveSaldo(); pindah('Saldo & Bank'); render(); alert('Akun bank ditambahkan');
 }
 function hapusBank(id){ if(confirm('Hapus akun bank ini? Pastikan saldonya sudah dipindah dulu.')){ banks=banks.filter(function(b){return b.id!==id}); saveSaldo(); pindah('Saldo & Bank'); render(); } }
 function pindahSaldo(){
@@ -368,9 +376,8 @@ function pindahSaldo(){
   if(walletSaldo(dari)<nom) return alert('Saldo '+walletNama(dari)+' tidak cukup! Saldo: '+rp(walletSaldo(dari)));
   walletKurang(dari,nom); walletTambah(ke,nom);
   mutasi.unshift({id:Date.now(),dari:walletNama(dari),ke:walletNama(ke),nominal:nom,tanggal:new Date().toLocaleString('id-ID')});
-  saveSaldo(); render(); pindah('Saldo & Bank'); alert('Berhasil pindah '+rp(nom)+' dari '+walletNama(dari)+' ke '+walletNama(ke));
+  saldoForm=null; saveSaldo(); render(); pindah('Saldo & Bank'); alert('Berhasil pindah '+rp(nom)+' dari '+walletNama(dari)+' ke '+walletNama(ke));
 }
-// DANA MASUK / KELUAR
 function tambahDana(tipe){
   var dompet=document.getElementById(tipe==='masuk'?'dMasukDompet':'dKeluarDompet').value;
   var kat=document.getElementById(tipe==='masuk'?'dMasukKat':'dKeluarKat').value;
@@ -381,7 +388,7 @@ function tambahDana(tipe){
   if(tipe==='keluar'&&walletSaldo(dompet)<nom) return alert('Saldo '+walletNama(dompet)+' tidak cukup! Saldo: '+rp(walletSaldo(dompet)));
   if(tipe==='masuk') walletTambah(dompet,nom); else walletKurang(dompet,nom);
   dana.unshift({id:Date.now(),tipe:tipe,dompet:dompet,dompetNama:walletNama(dompet),kategori:kat,keterangan:ket,nominal:nom,tanggal:new Date().toLocaleString('id-ID'),tanggalSaja:new Date().toLocaleDateString('id-ID')});
-  saveSaldo(); render(); pindah('Saldo & Bank');
+  saldoForm=null; saveSaldo(); render(); pindah('Saldo & Bank');
   alert((tipe==='masuk'?'Dana Masuk':'Dana Keluar')+' berhasil: '+rp(nom)+' - '+ket);
 }
 function hapusDana(id){
@@ -391,17 +398,14 @@ function hapusDana(id){
   if(d.tipe==='masuk') walletKurang(d.dompet,d.nominal); else walletTambah(d.dompet,d.nominal);
   dana=dana.filter(function(x){return x.id!==id}); saveSaldo(); render(); pindah('Saldo & Bank');
 }
-function setLaporanFilter(f){
-  laporanFilter=f;
-  if(f==='hari'){ laporanTanggalManual=''; }
-  pindah('Laporan');
-}
+function toggleSaldoForm(f){ saldoForm=(saldoForm===f?null:f); pindah('Saldo & Bank'); }
+function setSaldoTab(t){ saldoTab=t; pindah('Saldo & Bank'); }
+function toggleBankForm(){ showBankForm=!showBankForm; pindah('Saldo & Bank'); }
+function setLaporanFilter(f){ laporanFilter=f; if(f==='hari'){ laporanTanggalManual=''; } pindah('Laporan'); }
 function setLaporanTanggal(){
   var v=document.getElementById('lapTanggal').value;
   if(!v) return;
-  laporanTanggalManual=v;
-  laporanFilter='tanggal';
-  pindah('Laporan');
+  laporanTanggalManual=v; laporanFilter='tanggal'; pindah('Laporan');
 }
 function isInLaporanRange(tanggalSajaStr){
   if(laporanFilter==='semua') return true;
@@ -434,8 +438,7 @@ function pindah(nama){
   }
   if(nama==='Laporan'){
     var omzet=0, omzetCash=0, omzetQR=0, omzetKasbon=0, jmlHari=0, totalModal=0, totalLaba=0;
-    var terlaris={};
-    var kasbonBelumLap=0;
+    var terlaris={}; var kasbonBelumLap=0;
     for(var i=0;i<riwayat.length;i++){
       var r=riwayat[i]; var tglR=r.tanggalSaja||(r.tanggal?String(r.tanggal).split(',')[0]:'');
       if(isInLaporanRange(tglR)){
@@ -459,10 +462,19 @@ function pindah(nama){
     var wl=walletList();
     var kartu=''; for(var wi=0;wi<wl.length;wi++){ kartu+='<div class="saldo-item" style="background:'+wl[wi].warna+'"><small>'+wl[wi].nama+'</small><br><b style="font-size:18px">'+rp(wl[wi].saldo)+'</b></div>'; }
     var opt=''; for(var oi=0;oi<wl.length;oi++){ opt+='<option value="'+wl[oi].id+'">'+wl[oi].nama+' - '+rp(wl[oi].saldo)+'</option>'; }
-    var bankHtml=''; if(!banks.length) bankHtml='<p style="color:#888">Belum ada akun bank</p>'; else { for(var bi=0;bi<banks.length;bi++){ bankHtml+='<div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:#f8fafc;border-radius:10px;margin-bottom:8px"><span><b>'+banks[bi].bank+'</b><br><small>'+banks[bi].nama+' - '+banks[bi].rekening+'</small><br><b>'+rp(banks[bi].saldo)+'</b></span><button onclick="hapusBank('+banks[bi].id+')" style="border:none;background:#fee;color:#ef4444;padding:6px 10px;border-radius:8px">Hapus</button></div>'; } }
-    var mutHtml=''; if(!mutasi.length) mutHtml='<p style="color:#888">Belum ada pindah saldo</p>'; else { for(var mi=0;mi<mutasi.length;mi++){ mutHtml+='<div style="padding:8px 0;border-bottom:1px solid #eee;font-size:13px"><b>'+rp(mutasi[mi].nominal)+'</b> '+mutasi[mi].dari+' → '+mutasi[mi].ke+'<br><small style="color:#888">'+mutasi[mi].tanggal+'</small></div>'; } }
-    var danaHtml=''; if(!dana.length) danaHtml='<p style="color:#888">Belum ada dana masuk / keluar</p>'; else { for(var dxi=0;dxi<dana.length;dxi++){ var dd=dana[dxi]; danaHtml+='<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee;font-size:13px"><span><b style="color:'+(dd.tipe==='masuk'?'#16a34a':'#dc2626')+'">'+(dd.tipe==='masuk'?'⬆ Masuk':'⬇ Keluar')+' '+rp(dd.nominal)+'</b><br><small>'+dd.kategori+' - '+dd.keterangan+'<br>'+dd.dompetNama+' | '+dd.tanggal+'</small></span><button onclick="hapusDana('+dd.id+')" style="border:none;background:none;color:#aaa;font-size:12px">Hapus</button></div>'; } }
-    isi='<div class="box"><b>Total Semua Saldo: '+rp(totalSemuaSaldo())+'</b><div class="saldo-grid" style="margin-top:10px">'+kartu+'</div></div><div class="box"><h3 style="margin:0 0 10px">💰 Dana Masuk</h3><label>Dari Dompet</label><select id="dMasukDompet">'+opt+'</select><label>Kategori</label><select id="dMasukKat"><option>Modal Owner</option><option>Uang Kembalian Supplier</option><option>Lainnya</option></select><label>Nominal</label><input id="dMasukNom" type="number" placeholder="cth: 500000"><label>Keterangan</label><input id="dMasukKet" placeholder="cth: Tambah modal"><button class="btn btn-green" onclick="tambahDana(\'masuk\')">+ Dana Masuk</button></div><div class="box"><h3 style="margin:0 0 10px">💸 Dana Keluar</h3><label>Dari Dompet</label><select id="dKeluarDompet">'+opt+'</select><label>Kategori</label><select id="dKeluarKat"><option>Beli Stok</option><option>Listrik</option><option>Sewa</option><option>Gaji</option><option>Galon / Kebutuhan Toko</option><option>Lainnya</option></select><label>Nominal</label><input id="dKeluarNom" type="number" placeholder="cth: 200000"><label>Keterangan</label><input id="dKeluarKet" placeholder="cth: Beli rokok 2 slop"><button class="btn" style="background:#ef4444;color:#fff" onclick="tambahDana(\'keluar\')">- Dana Keluar</button></div><div class="box"><h3 style="margin:0 0 10px">Riwayat Dana Masuk / Keluar</h3>'+danaHtml+'</div><div class="box"><h3 style="margin:0 0 10px">Pindah Saldo</h3><label>Dari</label><select id="pDari">'+opt+'</select><label>Ke</label><select id="pKe">'+opt+'</select><label>Nominal</label><input id="pNominal" type="number" placeholder="cth: 50000"><button class="btn btn-dark" onclick="pindahSaldo()">Pindah Saldo</button><small style="color:#888">Contoh: Cash 200, QR 100, pindah 50 Cash → QR jadi Cash 150, QR 150.</small></div><div class="box"><h3 style="margin:0 0 10px">Tambah Akun Bank</h3><input id="bBank" placeholder="Nama Bank, cth: BCA"><input id="bNama" placeholder="Atas Nama"><input id="bRek" placeholder="No Rekening"><input id="bSaldo" type="number" placeholder="Saldo Awal"><button class="btn btn-green" onclick="tambahBank()">+ Tambah Bank</button><div style="margin-top:12px">'+bankHtml+'</div></div><div class="box"><h3 style="margin:0 0 10px">Riwayat Pindah Saldo</h3>'+mutHtml+'</div>';
+    var formHtml='';
+    if(saldoForm==='masuk'){ formHtml='<div class="box" style="border:2px solid #16a34a"><h3 style="margin:0 0 10px">💰 Dana Masuk</h3><label>Dari Dompet</label><select id="dMasukDompet">'+opt+'</select><label>Kategori</label><select id="dMasukKat"><option>Modal Owner</option><option>Uang Kembalian Supplier</option><option>Lainnya</option></select><label>Nominal</label><input id="dMasukNom" type="number" placeholder="cth: 500000"><label>Keterangan</label><input id="dMasukKet" placeholder="cth: Tambah modal"><button class="btn btn-green" onclick="tambahDana(\'masuk\')">Simpan Dana Masuk</button><button class="btn" style="background:#eee;margin-top:8px" onclick="toggleSaldoForm(\'masuk\')">Tutup</button></div>'; }
+    if(saldoForm==='keluar'){ formHtml='<div class="box" style="border:2px solid #ef4444"><h3 style="margin:0 0 10px">💸 Dana Keluar</h3><label>Dari Dompet</label><select id="dKeluarDompet">'+opt+'</select><label>Kategori</label><select id="dKeluarKat"><option>Beli Stok</option><option>Listrik</option><option>Sewa</option><option>Gaji</option><option>Galon / Kebutuhan Toko</option><option>Lainnya</option></select><label>Nominal</label><input id="dKeluarNom" type="number" placeholder="cth: 200000"><label>Keterangan</label><input id="dKeluarKet" placeholder="cth: Beli rokok 2 slop"><button class="btn" style="background:#ef4444;color:#fff" onclick="tambahDana(\'keluar\')">Simpan Dana Keluar</button><button class="btn" style="background:#eee;margin-top:8px" onclick="toggleSaldoForm(\'keluar\')">Tutup</button></div>'; }
+    if(saldoForm==='pindah'){ formHtml='<div class="box" style="border:2px solid #0f2a44"><h3 style="margin:0 0 10px">⇄ Pindah Saldo</h3><label>Dari</label><select id="pDari">'+opt+'</select><label>Ke</label><select id="pKe">'+opt+'</select><label>Nominal</label><input id="pNominal" type="number" placeholder="cth: 50000"><button class="btn btn-dark" onclick="pindahSaldo()">Pindah Saldo</button><button class="btn" style="background:#eee;margin-top:8px" onclick="toggleSaldoForm(\'pindah\')">Tutup</button><small style="color:#888">Contoh: Cash 200, QR 100, pindah 50 Cash → QR jadi Cash 150, QR 150.</small></div>'; }
+    var bankListHtml=''; if(!banks.length) bankListHtml='<p style="color:#888;font-size:13px">Belum ada akun bank</p>'; else { for(var bi=0;bi<banks.length;bi++){ bankListHtml+='<div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:#f8fafc;border-radius:10px;margin-bottom:8px"><span><b>'+banks[bi].bank+'</b><br><small>'+banks[bi].nama+' - '+banks[bi].rekening+'</small><br><b>'+rp(banks[bi].saldo)+'</b></span><button onclick="hapusBank('+banks[bi].id+')" style="border:none;background:#fee;color:#ef4444;padding:6px 10px;border-radius:8px">Hapus</button></div>'; } }
+    var bankFormHtml=''; if(showBankForm){ bankFormHtml='<div style="margin-top:10px"><input id="bBank" placeholder="Nama Bank, cth: BCA"><input id="bNama" placeholder="Atas Nama"><input id="bRek" placeholder="No Rekening"><input id="bSaldo" type="number" placeholder="Saldo Awal"><button class="btn btn-green" onclick="tambahBank()">Simpan Bank</button></div>'; }
+    var riwayatHtml='';
+    var allRiwayat=[];
+    for(var dxi=0;dxi<dana.length;dxi++){ allRiwayat.push({tipe:dana[dxi].tipe,html:'<div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #eee"><span><b style="color:'+(dana[dxi].tipe==='masuk'?'#16a34a':'#dc2626')+'">'+(dana[dxi].tipe==='masuk'?'↑ Masuk':'↓ Keluar')+' '+rp(dana[dxi].nominal)+'</b><br><small>'+dana[dxi].kategori+' - '+dana[dxi].keterangan+'<br>'+dana[dxi].dompetNama+' | '+dana[dxi].tanggal+'</small></span><button onclick="hapusDana('+dana[dxi].id+')" style="border:none;background:none;color:#aaa;font-size:12px">Hapus</button></div>'}); }
+    for(var mi2=0;mi2<mutasi.length;mi2++){ allRiwayat.push({tipe:'pindah',html:'<div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #eee"><span><b>⇄ Pindah '+rp(mutasi[mi2].nominal)+'</b><br><small>'+mutasi[mi2].dari+' → '+mutasi[mi2].ke+'<br>'+mutasi[mi2].tanggal+'</small></span></div>'}); }
+    var filtered=allRiwayat.filter(function(x){ if(saldoTab==='semua') return true; if(saldoTab==='masuk') return x.tipe==='masuk'; if(saldoTab==='keluar') return x.tipe==='keluar'; if(saldoTab==='pindah') return x.tipe==='pindah'; return true; });
+    if(!filtered.length) riwayatHtml='<p style="color:#888;font-size:13px">Belum ada riwayat</p>'; else { for(var fi=0;fi<filtered.length;fi++){ riwayatHtml+=filtered[fi].html; } }
+    isi='<div class="box"><small style="color:#888">Total Semua Saldo</small><br><b style="font-size:24px">'+rp(totalSemuaSaldo())+'</b><div class="saldo-grid" style="margin-top:12px">'+kartu+'</div></div><div class="act-grid"><button class="act-btn" style="background:#dcfce7;color:#166534" onclick="toggleSaldoForm(\'masuk\')">+<br>Dana Masuk</button><button class="act-btn" style="background:#fee2e2;color:#991b1b" onclick="toggleSaldoForm(\'keluar\')">-<br>Dana Keluar</button><button class="act-btn" style="background:#ede9fe;color:#5b21b6" onclick="toggleSaldoForm(\'pindah\')">⇄<br>Pindah Saldo</button></div>'+(formHtml?'<div style="margin-top:12px">'+formHtml+'</div>':'')+'<div class="box" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center"><b>Akun Bank</b><button onclick="toggleBankForm()" style="border:none;background:#ede9fe;color:#5b21b6;padding:6px 12px;border-radius:20px;font-weight:700;font-size:12px">'+(showBankForm?'Tutup':' + Tambah Bank')+'</button></div><div style="margin-top:10px">'+bankListHtml+'</div>'+bankFormHtml+'</div><div class="box"><b>Riwayat</b><div class="tab-row" style="margin-top:10px"><button class="tab-btn '+(saldoTab==='semua'?'active':'')+'" onclick="setSaldoTab(\'semua\')">Semua</button><button class="tab-btn '+(saldoTab==='masuk'?'active':'')+'" onclick="setSaldoTab(\'masuk\')">Masuk</button><button class="tab-btn '+(saldoTab==='keluar'?'active':'')+'" onclick="setSaldoTab(\'keluar\')">Keluar</button><button class="tab-btn '+(saldoTab==='pindah'?'active':'')+'" onclick="setSaldoTab(\'pindah\')">Pindah</button></div><div style="margin-top:6px">'+riwayatHtml+'</div></div>';
   }
   if(nama==='Kelola Produk'){
     isi='<p>'+produk.length+' Produk</p>';
