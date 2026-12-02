@@ -599,6 +599,34 @@ function exportSemua(){
   var data={toko:toko,produk:produk,riwayat:riwayat,saldo:saldo,banks:banks,mutasi:mutasi,dana:dana,tanggal:new Date().toLocaleString('id-ID')};
   var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}); var url=URL.createObjectURL(blob); var a=document.createElement('a'); a.href=url; a.download='backup-cigar-mart.json'; a.click();
 }
+function exportRiwayatExcel(){
+  var header = ["Tanggal","Nama Customer","Item","QTY","Harga Satuan","Subtotal","Metode Bayar","Total Transaksi"];
+  var baris = [header];
+  riwayat.forEach(function(tr){
+    (tr.items||[]).forEach(function(it){
+      baris.push([
+        tr.tanggal||'',
+        tr.nama||'',
+        it.nama||'',
+        it.qty||0,
+        it.harga||0,
+        (it.qty||0)*(it.harga||0),
+        tr.metode||'',
+        tr.total||0
+      ]);
+    });
+    if(!(tr.items||[]).length){
+      baris.push([tr.tanggal||'', tr.nama||'', '-', 0, 0, 0, tr.metode||'', tr.total||0]);
+    }
+  });
+  var csv = baris.map(function(r){ return r.map(function(c){ return '"'+String(c).replace(/"/g,'""')+'"'; }).join(','); }).join('\n');
+  var blob = new Blob(["\ufeff"+csv], {type:'text/csv'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'riwayat-cigar-mart.csv';
+  a.click();
+}
+  
 function pindah(nama){
   toggleDrawer(false);
   document.getElementById('judulTop').innerText=nama;
@@ -659,7 +687,7 @@ function pindah(nama){
     isi+='<br><button class="btn btn-green" onclick="openModal(\'modalProduk\')">+ Buat Produk</button>';
   }
   if(nama==='Kelola Toko'){
-    isi='<div class="box"><h3 style="margin:0 0 10px">1. Identitas Toko</h3><label>Nama Toko</label><input id="tNama" value="'+(toko.nama||'')+'"><label>Alamat</label><input id="tAlamat" value="'+(toko.alamat||'')+'"><label>No WA / Telp</label><input id="tTelp" value="'+(toko.telp||'')+'"><label>Nama Kasir / Owner</label><input id="tKasir" value="'+(toko.kasir||'')+'"></div><div class="box"><h3 style="margin:0 0 10px">2. Struk</h3><label>Teks Atas Struk</label><input id="tStrukAtas" value="'+(toko.strukAtas||'')+'" placeholder="cth: Jl. Raya No. 1"><label>Teks Bawah Struk</label><input id="tStrukBawah" value="'+(toko.strukBawah||'')+'"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="tTampilModal" '+(toko.tampilModal?'checked':'')+' style="width:auto"> Tampilkan Modal di Laporan</label></div><div class="box"><h3 style="margin:0 0 10px">3. Pembayaran - QR Merchant</h3><input type="file" accept="image/*" onchange="uploadQR(this)"><img id="previewQR" src="'+(toko.qr||'')+'" style="width:180px;height:180px;object-fit:contain;display:'+(toko.qr?'block':'none')+';margin-bottom:10px;background:#fff;border-radius:10px"><input type="hidden" id="tQR" value="'+(toko.qr||'')+'"><small style="color:#888">QR ini akan muncul saat pembeli pilih metode QR.</small></div><div class="box"><h3 style="margin:0 0 10px">4. Pengaturan Jualan</h3><label>Diskon per Item (Rp)</label><input id="tDiskon" type="number" value="'+(toko.diskon||1000)+'"><label>Batas Kasbon per Orang (0 = tanpa batas)</label><input id="tBatasKasbon" type="number" value="'+(toko.batasKasbon||0)+'"><label>Uang di Laci - Saldo Awal Cash (Rp)</label><input id="tUangLaci" type="number" value="'+(toko.uangLaci||0)+'"><small style="color:#888">Ubah angka ini = Saldo Cash ikut berubah. Saldo Cash sekarang: '+rp(saldo.cash)+'</small></div><div class="box"><h3 style="margin:0 0 10px">5. Data</h3><button class="btn btn-dark" onclick="exportSemua()">Export Semua Data (Backup)</button><button class="btn" style="background:#fee;color:#ef4444;margin-top:8px" onclick="resetData()">Reset / Pulihkan Produk</button></div><button class="btn btn-green" onclick="simpanToko()">Simpan Pengaturan Toko</button>';
+    isi='<div class="box"><h3 style="margin:0 0 10px">1. Identitas Toko</h3><label>Nama Toko</label><input id="tNama" value="'+(toko.nama||'')+'"><label>Alamat</label><input id="tAlamat" value="'+(toko.alamat||'')+'"><label>No WA / Telp</label><input id="tTelp" value="'+(toko.telp||'')+'"><label>Nama Kasir / Owner</label><input id="tKasir" value="'+(toko.kasir||'')+'"></div><div class="box"><h3 style="margin:0 0 10px">2. Struk</h3><label>Teks Atas Struk</label><input id="tStrukAtas" value="'+(toko.strukAtas||'')+'" placeholder="cth: Jl. Raya No. 1"><label>Teks Bawah Struk</label><input id="tStrukBawah" value="'+(toko.strukBawah||'')+'"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="tTampilModal" '+(toko.tampilModal?'checked':'')+' style="width:auto"> Tampilkan Modal di Laporan</label></div><div class="box"><h3 style="margin:0 0 10px">3. Pembayaran - QR Merchant</h3><input type="file" accept="image/*" onchange="uploadQR(this)"><img id="previewQR" src="'+(toko.qr||'')+'" style="width:180px;height:180px;object-fit:contain;display:'+(toko.qr?'block':'none')+';margin-bottom:10px;background:#fff;border-radius:10px"><input type="hidden" id="tQR" value="'+(toko.qr||'')+'"><small style="color:#888">QR ini akan muncul saat pembeli pilih metode QR.</small></div><div class="box"><h3 style="margin:0 0 10px">4. Pengaturan Jualan</h3><label>Diskon per Item (Rp)</label><input id="tDiskon" type="number" value="'+(toko.diskon||1000)+'"><label>Batas Kasbon per Orang (0 = tanpa batas)</label><input id="tBatasKasbon" type="number" value="'+(toko.batasKasbon||0)+'"><label>Uang di Laci - Saldo Awal Cash (Rp)</label><input id="tUangLaci" type="number" value="'+(toko.uangLaci||0)+'"><small style="color:#888">Ubah angka ini = Saldo Cash ikut berubah. Saldo Cash sekarang: '+rp(saldo.cash)+'</small></div><div class="box"><h3 style="margin:0 0 10px">5. Data</h3><button class="btn btn-dark" onclick="exportSemua()">💾 BACKUP MANUAL - Download File</button><input type="file" accept=".json" onchange="importBackup(this)" style="margin-top:8px;padding:8px;background:#f8fafc"><small style="color:#888">Untuk kembalikan data: pilih file backup .json yang pernah kamu download, lalu pilih file-nya di atas.</small><button class="btn" style="background:#fee;color:#ef4444;margin-top:8px" onclick="resetData()">Reset / Pulihkan Produk</button></div><button class="btn btn-green" onclick="simpanToko()">Simpan Pengaturan Toko</button>';
   }
   if(nama==='Pelanggan'){ isi='<div style="background:#fff;padding:14px;border-radius:12px"><input id="namaPel" placeholder="Nama pelanggan"><button class="btn btn-dark" onclick="tambahPelanggan()">+ Tambah Pelanggan</button><br>'; if(pelanggan.length){ for(var i=0;i<pelanggan.length;i++){ isi+='<div style="padding:8px 0;border-bottom:1px solid #eee">'+pelanggan[i]+'</div>'; } } else { isi+='<p>Belum ada pelanggan</p>'; } isi+='</div>'; }
   document.getElementById('isiLain').innerHTML=isi;
