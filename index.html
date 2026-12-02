@@ -599,6 +599,34 @@ function exportSemua(){
   var data={toko:toko,produk:produk,riwayat:riwayat,saldo:saldo,banks:banks,mutasi:mutasi,dana:dana,tanggal:new Date().toLocaleString('id-ID')};
   var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}); var url=URL.createObjectURL(blob); var a=document.createElement('a'); a.href=url; a.download='backup-cigar-mart.json'; a.click();
 }
+function exportRiwayatExcel(){
+  var header = ["Tanggal","Nama Customer","Item","QTY","Harga Satuan","Subtotal","Metode Bayar","Total Transaksi"];
+  var baris = [header];
+  riwayat.forEach(function(tr){
+    (tr.items||[]).forEach(function(it){
+      baris.push([
+        tr.tanggal||'',
+        tr.nama||'',
+        it.nama||'',
+        it.qty||0,
+        it.harga||0,
+        (it.qty||0)*(it.harga||0),
+        tr.metode||'',
+        tr.total||0
+      ]);
+    });
+    if(!(tr.items||[]).length){
+      baris.push([tr.tanggal||'', tr.nama||'', '-', 0, 0, 0, tr.metode||'', tr.total||0]);
+    }
+  });
+  var csv = baris.map(function(r){ return r.map(function(c){ return '"'+String(c).replace(/"/g,'""')+'"'; }).join(','); }).join('\n');
+  var blob = new Blob(["\ufeff"+csv], {type:'text/csv'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'riwayat-cigar-mart.csv';
+  a.click();
+}
+  
 function pindah(nama){
   toggleDrawer(false);
   document.getElementById('judulTop').innerText=nama;
