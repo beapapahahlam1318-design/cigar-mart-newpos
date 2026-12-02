@@ -1,4 +1,4 @@
-const CACHE = 'cigar-mart-v22';
+const CACHE = 'cigar-mart-v23';
 const FILES = [
   './',
   './index.html',
