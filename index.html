@@ -200,6 +200,21 @@ if(!saldoSudahAda){ saldo.cash=Number(toko.uangLaci||0); saldo.qr=0; }
 let banks=[]; try{ banks=JSON.parse(localStorage.getItem('cigar_bank')||'[]')||[]; }catch(e){ banks=[]; }
 let mutasi=[]; try{ mutasi=JSON.parse(localStorage.getItem('cigar_mutasi')||'[]')||[]; }catch(e){ mutasi=[]; }
 let dana=[]; try{ dana=JSON.parse(localStorage.getItem('cigar_dana')||'[]')||[]; }catch(e){ dana=[]; }
+function resetSaldoDanHitungUlang(){
+  if(!confirm('Reset semua saldo jadi 0 dan hapus semua mutasi/dana/riwayat percobaan?')) return;
+  saldo={cash:0,qr:0};
+  banks.forEach(function(b){ b.saldo=0; });
+  mutasi=[];
+  dana=[];
+  riwayat=[];
+  localStorage.setItem('cigar_saldo', JSON.stringify(saldo));
+  localStorage.setItem('cigar_bank', JSON.stringify(banks));
+  localStorage.setItem('cigar_mutasi', JSON.stringify(mutasi));
+  localStorage.setItem('cigar_dana', JSON.stringify(dana));
+  localStorage.setItem('cigar_riwayat', JSON.stringify(riwayat));
+  alert('Saldo sudah di-reset jadi 0');
+  location.reload();
+}  
 let metode='Cash';
 let tanggalPilihan=null;
 try{ let savedTgl=localStorage.getItem('cigar_tanggal_manual'); if(savedTgl){ tanggalPilihan=new Date(savedTgl+'T12:00:00'); } }catch(e){}
