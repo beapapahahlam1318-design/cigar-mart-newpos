@@ -441,7 +441,42 @@ var btnKasbon=''; if(isKasbon&&r.status!=='Lunas'){ btnKasbon='<div style="displ
   }
   return out;
 }
-function simpanToko(){
+let filterKasbon='belum';
+function buatHTMLKasbon(list){
+  let groups={};
+  list.forEach(r=>{
+    let n=(r.nama||'Tanpa Nama').trim();
+    if(!groups[n]) groups[n]=[];
+    groups[n].push(r);
+  });
+  let out='<div style="display:flex;gap:8px;margin:10px 0;flex-wrap:wrap">'
+    +'<button onclick="filterKasbon=\'semua\';pindah(\'Lain\')" style="padding:8px 14px;border-radius:20px;border:none;font-weight:800;font-size:12px;background:'+(filterKasbon=='semua'?'#111827;color:#fff':'#e5e7eb')+'">Semua</button>'
+    +'<button onclick="filterKasbon=\'belum\';pindah(\'Lain\')" style="padding:8px 14px;border-radius:20px;border:none;font-weight:800;font-size:12px;background:'+(filterKasbon=='belum'?'#dc2626;color:#fff':'#e5e7eb')+'">Belum Lunas</button>'
+    +'<button onclick="filterKasbon=\'lunas\';pindah(\'Lain\')" style="padding:8px 14px;border-radius:20px;border:none;font-weight:800;font-size:12px;background:'+(filterKasbon=='lunas'?'#16a34a;color:#fff':'#e5e7eb')+'">Lunas</button></div>';
+  Object.keys(groups).sort().forEach(nama=>{
+    let arr=groups[nama];
+    let total=0, sisaTotal=0, belumCount=0;
+    arr.forEach(r=>{ total+=r.total; let s=getSisa(r); sisaTotal+=s; if(s>0) belumCount++; });
+    let isLunas = sisaTotal<=0;
+    if(filterKasbon=='belum' && isLunas) return;
+    if(filterKasbon=='lunas' && !isLunas) return;
+    out+='<div class="riwayat-card" style="border-left:5px solid '+(isLunas?'#16a34a':'#dc2626')+'"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:15px">'+nama+'</b><span style="font-size:11px;padding:4px 8px;border-radius:20px;font-weight:700;background:'+(isLunas?'#dcfce7;color:#166534':'#fee2e2;color:#991b1b')+'">'+(isLunas?'LUNAS':'BELUM LUNAS')+'</span></div>'
+      +'<small style="color:#666">'+arr.length+' transaksi • Total: '+rp(total)+' • Sisa: <b style="color:#dc2626">'+rp(sisaTotal)+'</b></small>';
+    arr.forEach(r=>{
+      let s=getSisa(r);
+      let warna=r.metode=='Kasbon'?'#fef3c7':'#dcfce7';
+      let infoBayar=r.metode=='Kasbon'&&s>0?'<div style="margin-top:6px;font-size:12px;color:#92400e">Sisa: <b>'+rp(s)+' dari '+rp(r.total)+'</b> | Dibayar: '+rp(r.total-s)+'</div>':'<div style="margin-top:6px;font-size:12px">Dibayar: '+rp(r.total-s)+' | Sisa: '+rp(s)+'</div>';
+      let btnKasbon=r.metode=='Kasbon'&&s>0?'<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button onclick="bayarSebagianKasbon(\''+r.id+'\')" style="border:none;background:#fef3c7;color:#92400e;padding:8px;border-radius:10px;font-weight:800;font-size:11px">Bayar Sebagian</button><button onclick="lunasiKasbon(\''+r.id+'\',\'Cash\')" style="border:none;background:#16a34a;color:#fff;padding:8px;border-radius:10px;font-weight:800;font-size:11px">Lunas Cash</button><button onclick="lunasiKasbon(\''+r.id+'\',\'QR\')" style="border:none;background:#0f2a44;color:#fff;padding:8px;border-radius:10px;font-weight:800;font-size:11px">Lunas QR</button></div>':'';
+      let itemsHtml='';
+      try{ itemsHtml=JSON.parse(r.items||'[]').map(it=>'<div style="display:flex;justify-content:space-between"><span>'+it.nama+' x '+it.qty+'</span><b>'+rp(it.harga*it.qty)+'</b></div>').join(''); }catch(e){ itemsHtml=r.items||''; }
+      out+='<div style="margin-top:10px;background:#f8fafc;padding:10px;border-radius:10px"><div style="display:flex;justify-content:space-between"><b style="font-size:12px">'+r.tanggal+'</b><span style="font-size:11px;padding:3px 8px;border-radius:20px;background:'+warna+'">'+r.metode+' - '+(r.status||'Lunas')+'</span></div><div style="margin-top:6px;font-size:13px">'+itemsHtml+'</div><div style="display:flex;justify-content:space-between;margin-top:6px"><span>Total</span><b>'+rp(r.total)+'</b></div>'+infoBayar+btnKasbon+'<div style="display:flex;gap:10px;margin-top:8px"><button onclick="lihatStrukLama(\''+r.id+'\')" style="border:none;background:none;color:#5b21b6;font-size:12px">Lihat Struk / Share WA</button><button onclick="hapusRiwayat(\''+r.id+'\')" style="border:none;background:none;color:#aaa;font-size:12px">Hapus</button></div></div>';
+    });
+    out+='</div>';
+  });
+  if(out.indexOf('riwayat-card')==-1) out+='<div style="text-align:center;padding:20px;color:#888">Tidak ada kasbon '+filterKasbon+'</div>';
+  return out;
+}
+  function simpanToko(){
   toko.nama=document.getElementById('tNama').value||'Cigar Mart';
   toko.alamat=document.getElementById('tAlamat').value||'';
   toko.telp=document.getElementById('tTelp').value||'';
