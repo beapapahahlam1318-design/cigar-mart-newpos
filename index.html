@@ -567,7 +567,7 @@ function pindah(nama){
   if(nama==='Kasbon'){
     var list=riwayat.filter(function(r){ return r.metode.indexOf('Kasbon')>=0; });
     var totalKasbon=0; var belum=0; for(var i=0;i<list.length;i++){ if(list[i].status!=='Lunas'){ totalKasbon+=getSisa(list[i]); belum++; } }
-    isi='<div style="background:#fef3c7;padding:14px;border-radius:12px;margin-bottom:14px"><b>Total Kasbon Belum Lunas: '+rp(totalKasbon)+'</b><br><small>'+belum+' orang belum bayar</small></div>'+buatHTMLRiwayat(list);
+    isi='<div style="background:#fef3c7;padding:14px;border-radius:12px;margin-bottom:14px"><b>Total Kasbon Belum Lunas: '+rp(totalKasbon)+'</b><br><small>'+belum+' orang belum bayar</small></div>'+buatHTMLKasbon(list);
   }
   if(nama==='Laporan'){
     var omzet=0, omzetCash=0, omzetQR=0, omzetKasbon=0, jmlHari=0, totalModal=0, totalLaba=0;
