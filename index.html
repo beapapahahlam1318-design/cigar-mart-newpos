@@ -70,7 +70,6 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #ddd;ma
 <div class="top">
   <button onclick="toggleDrawer(true)">☰</button><b id="judulTop">Kasir</b><button onclick="cariProduk()">🔍</button>
 </div>
-
 <div class="drawer" id="drawer" onclick="toggleDrawer(false)">
 <div class="side" onclick="event.stopPropagation()">
   <div><small>Outlet:</small><br><b id="namaTokoDrawer">Cigar Mart</b></div>
@@ -88,7 +87,6 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #ddd;ma
   <button onclick="resetData()" style="margin-top:20px;width:100%;padding:10px;border-radius:10px;border:1px solid #fca5a5;background:#fef2f2;color:#dc2626;font-weight:700">Reset / Pulihkan Produk</button>
 </div>
 </div>
-
 <div id="page-Kasir">
   <div class="tanggal-bar">
     <div>
@@ -108,12 +106,10 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #ddd;ma
   <div class="grid" id="listProduk"></div>
   <p style="text-align:center;color:#aaa;font-size:12px;padding-bottom:20px">Klik tombol + untuk menambahkan ke penjualan</p>
 </div>
-
 <div id="page-Lain" style="display:none;padding:16px">
   <h3 id="judulLain" style="margin:0 0 12px">Laporan</h3>
   <div id="isiLain"></div>
 </div>
-
 <div class="bottom" id="bottomCart">
   <div id="listCart"></div>
   <hr>
@@ -139,7 +135,6 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #ddd;ma
   <button class="btn btn-green" style="margin-top:10px" onclick="bayar()">BAYAR</button>
   <button class="btn" style="background:#fee;color:#ef4444;margin-top:8px" onclick="clearCart()">Kosongkan</button>
 </div>
-
 <div class="modal" id="modalProduk"><div class="sheet">
   <h3>Buat Produk</h3>
   <input id="pNama" placeholder="Nama produk, cth: ANGKER SPLASH">
@@ -156,7 +151,6 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #ddd;ma
   <button class="btn btn-green" onclick="simpanProduk()">Simpan</button>
   <button class="btn" onclick="closeModal('modalProduk')" style="background:#eee;margin-top:8px">Batal</button>
 </div></div>
-
 <div class="modal" id="modalEdit"><div class="sheet">
   <h3>Edit Produk</h3>
   <input type="hidden" id="eId">
@@ -174,7 +168,6 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #ddd;ma
   <button class="btn btn-green" onclick="simpanEdit()">Simpan Perubahan</button>
   <button class="btn" onclick="closeModal('modalEdit')" style="background:#eee;margin-top:8px">Batal</button>
 </div></div>
-
 <div class="modal" id="modalStruk"><div class="sheet">
   <h3 style="text-align:center;margin:0 0 12px">Struk Berhasil</h3>
   <div id="isiStruk" class="struk-box"></div>
@@ -182,7 +175,6 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #ddd;ma
   <button class="btn btn-dark" style="margin-top:8px" onclick="printStruk()">Print Struk</button>
   <button class="btn" style="background:#eee;margin-top:8px" onclick="closeModal('modalStruk')">Tutup</button>
 </div></div>
-
 <script>
 function rp(n){return 'Rp'+Number(n||0).toLocaleString('id-ID')}
 function getProdukDefault(){ return [{id:1,nama:'ANGKER SPLASH MANGGO',harga:15000,stok:99,kat:'Minuman',foto:'',tampil:true},{id:2,nama:'ESTE MELON',harga:15000,stok:99,kat:'Minuman',foto:'',tampil:true}]; }
@@ -214,7 +206,7 @@ function resetSaldoDanHitungUlang(){
   localStorage.setItem('cigar_riwayat', JSON.stringify(riwayat));
   alert('Saldo sudah di-reset jadi 0');
   location.reload();
-}  
+}
 let metode='Cash';
 let tanggalPilihan=null;
 try{ let savedTgl=localStorage.getItem('cigar_tanggal_manual'); if(savedTgl){ tanggalPilihan=new Date(savedTgl+'T12:00:00'); } }catch(e){}
@@ -418,7 +410,24 @@ function bayarSebagianKasbon(id){
   save(); saveSaldo(); pindah('Kasbon'); render();
   alert('Berhasil! Dibayar '+rp(nominal)+' via '+cara2+'. Sisa kasbon '+r.nama+': '+rp(r.sisa));
 }
-function hapusRiwayat(id){ if(confirm('Hapus riwayat ini?')){ riwayat=riwayat.filter(function(r){return r.id!==id}); save(); pindah('Riwayat Transaksi'); render(); } }
+  function hapusRiwayat(id){
+  id=Number(id);
+  var r=null; for(var i=0;i<riwayat.length;i++) if(riwayat[i].id===id) r=riwayat[i];
+  if(!r) return;
+  if(!confirm('Hapus riwayat ini? Saldo & stok akan dikembalikan.')) return;
+  if(r.items){ for(var j=0;j<r.items.length;j++){ var pp=findProdukByNama(r.items[j].nama); if(pp) pp.stok=(pp.stok||0)+r.items[j].qty; } }
+  if(r.metode==='Cash') saldo.cash-=r.total;
+  else if(r.metode==='QR') saldo.qr-=r.total;
+  else if(r.metode.indexOf('Kasbon')>=0){
+    var dibayar=getDibayar(r);
+    if(dibayar>0){
+      if(r.caraLunas==='QR' || r.metode.indexOf('QR')>=0) saldo.qr-=dibayar;
+      else saldo.cash-=dibayar;
+    }
+  }
+  riwayat=riwayat.filter(function(x){return x.id!==id});
+  save(); saveSaldo(); pindah('Riwayat Transaksi'); render();
+}
 function buatHTMLRiwayat(list){
   if(!list.length) return '<p style="color:#888">Belum ada transaksi</p>';
   var out='';
@@ -592,6 +601,6 @@ if ('serviceWorker' in navigator) {
       .catch((e) => console.log('SW gagal', e));
   });
 }
-</script>  
+</script>
 </body>
 </html>
