@@ -381,7 +381,7 @@ function bayar(){
     if(totalKasbonOrang+totalAkhir>Number(toko.batasKasbon)) return alert('Kasbon melebihi batas! Batas: '+rp(toko.batasKasbon)+', Sisa kasbon '+namaPelanggan+': '+rp(totalKasbonOrang));
   }
   for(var s=0;s<cart.length;s++){var pp2=findProduk(cart[s].id);if(pp2){pp2.stok=Math.max(0,(pp2.stok||0)-cart[s].qty);}}
-  var struk={id:Date.now(),items:cart.map(function(c){var pp=findProduk(c.id);return{nama:pp?pp.nama:'?',qty:c.qty,harga:pp?pp.harga:0,subtotal:(pp?pp.harga:0)*c.qty}}),total:totalAkhir,diskon:diskon,bayar:totalAkhir,kembalian:0,metode:metode,nama:namaPelanggan,penjual:toko.kasir||'Owner',tanggal:new Date().toLocaleString('id-ID'),tanggalSaja:new Date().toLocaleDateString('id-ID'),kasbon:metode=='Kasbon',status:metode=='Kasbon'?'Belum Lunas':'Lunas',dibayar:metode=='Kasbon'?0:totalAkhir,sisa:metode=='Kasbon'?totalAkhir:0};
+  var struk={id:Date.now(),items:cart.map(function(c){var pp=findProduk(c.id);return{nama:pp?pp.nama:'?',qty:c.qty,harga:pp?pp.harga:0,subtotal:(pp?pp.harga:0)*c.qty}}),total:totalAkhir,diskon:diskon,bayar:totalAkhir,kembalian:0,metode:metode,nama:namaPelanggan,penjual:toko.kasir||'Owner',tanggal:getTanggalJualan().toLocaleString('id-ID'),tanggalSaja:getTanggalJualan().toLocaleDateString('id-ID'),kasbon:metode=='Kasbon',status:metode=='Kasbon'?'Belum Lunas':'Lunas',dibayar:metode=='Kasbon'?0:totalAkhir,sisa:metode=='Kasbon'?totalAkhir:0};
   if(metode==='Cash') saldo.cash+=totalAkhir;
   if(metode==='QR') saldo.qr+=totalAkhir;
   riwayat.unshift(struk); cart=[]; save(); saveSaldo(); render(); updateKembalian(); document.getElementById('namaPembeli').value='';
