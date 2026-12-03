@@ -1,4 +1,4 @@
-const CACHE = 'cigar-mart-shell-v2';
+const CACHE = 'cigar-mart-shell-v3';
 const APP_FILES = [
   './',
   './index.html',
