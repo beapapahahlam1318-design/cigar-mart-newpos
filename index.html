@@ -71,6 +71,8 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #ddd;ma
 #firebaseGate button{width:100%;padding:13px;border:0;border-radius:10px;background:#5b21b6;color:white;font-weight:800;font-size:15px}
 #syncStatus{font-size:11px;color:#ddd;margin-left:auto;margin-right:8px}
 </style>
+</head>
+<body>
 <div id="firebaseGate"><div class="gate-card">
 <div style="font-size:34px;text-align:center">🧾</div><h2 style="text-align:center;margin:8px 0">Cigar Mart POS</h2>
 <p style="text-align:center;color:#64748b;font-size:13px">Login admin untuk membuka aplikasi</p>
@@ -80,8 +82,18 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #ddd;ma
 <input id="firebasePassword" type="password" autocomplete="current-password" required placeholder="Password">
 <button type="submit">LOGIN</button></form>
 <p id="firebaseStatus" style="font-size:12px;line-height:1.5;text-align:center;margin-bottom:0">Menghubungkan ke Firebase...</p>
-</div></div></head>
-<body>
+</div></div>
+<script>
+// Previously authenticated owner can keep using the locally saved POS while offline.
+if (!navigator.onLine && localStorage.getItem("cigar_admin_verified") === "true") {
+  var offlineGate = document.getElementById("firebaseGate");
+  if (offlineGate) offlineGate.style.display = "none";
+  window.addEventListener("DOMContentLoaded", function () {
+    var s = document.getElementById("syncStatus");
+    if (s) s.textContent = "Offline • data lokal";
+  });
+}
+</script>
 <button onclick="resetSaldoDanHitungUlang()" style="position:fixed;bottom:80px;right:10px;z-index:9999;background:#ff4444;color:#fff;padding:10px;border:none;border-radius:10px;font-weight:bold;">Reset Saldo</button>
 <div class="top">
   <button onclick="toggleDrawer(true)">☰</button><b id="judulTop">Kasir</b><span id="syncStatus">Firebase</span><button onclick="cariProduk()">🔍</button>
@@ -236,9 +248,9 @@ let lastStrukText='';
 function getTanggalJualan(){ return tanggalPilihan||new Date(); }
 function gantiTanggal(){ let v=document.getElementById('tanggalManual').value; if(!v){ tanggalPilihan=null; localStorage.removeItem('cigar_tanggal_manual'); } else { tanggalPilihan=new Date(v+'T12:00:00'); localStorage.setItem('cigar_tanggal_manual',v); } updateTanggal(); }
 function resetTanggal(){ tanggalPilihan=null; localStorage.removeItem('cigar_tanggal_manual'); document.getElementById('tanggalManual').value=''; updateTanggal(); }
-function save(){ try{ localStorage.setItem('cigar_produk',JSON.stringify(produk)); localStorage.setItem('cigar_riwayat',JSON.stringify(riwayat)); }catch(e){ alert('Penyimpanan penuh!'); } if(window.CigarFirebaseSync) window.CigarFirebaseSync.schedule(); }
-function saveToko(){ localStorage.setItem('cigar_toko',JSON.stringify(toko)); if(window.CigarFirebaseSync) window.CigarFirebaseSync.schedule(); }
-function saveSaldo(){ localStorage.setItem('cigar_saldo',JSON.stringify(saldo)); localStorage.setItem('cigar_bank',JSON.stringify(banks)); localStorage.setItem('cigar_mutasi',JSON.stringify(mutasi)); localStorage.setItem('cigar_dana',JSON.stringify(dana)); if(window.CigarFirebaseSync) window.CigarFirebaseSync.schedule(); }
+function save(){ try{ localStorage.setItem('cigar_produk',JSON.stringify(produk)); localStorage.setItem('cigar_riwayat',JSON.stringify(riwayat)); }catch(e){ alert('Penyimpanan penuh!'); } if(!navigator.onLine) localStorage.setItem('cigar_pending_offline_sync','true'); if(window.CigarFirebaseSync) window.CigarFirebaseSync.schedule(); }
+function saveToko(){ localStorage.setItem('cigar_toko',JSON.stringify(toko)); if(!navigator.onLine) localStorage.setItem('cigar_pending_offline_sync','true'); if(window.CigarFirebaseSync) window.CigarFirebaseSync.schedule(); }
+function saveSaldo(){ localStorage.setItem('cigar_saldo',JSON.stringify(saldo)); localStorage.setItem('cigar_bank',JSON.stringify(banks)); localStorage.setItem('cigar_mutasi',JSON.stringify(mutasi)); localStorage.setItem('cigar_dana',JSON.stringify(dana)); if(!navigator.onLine) localStorage.setItem('cigar_pending_offline_sync','true'); if(window.CigarFirebaseSync) window.CigarFirebaseSync.schedule(); }
 function resetData(){ if(confirm('Pulihkan produk contoh? Riwayat tidak dihapus.')){ produk=getProdukDefault(); save(); render(); pindah('Kasir'); } }
 function toggleDrawer(o){ document.getElementById('drawer').classList.toggle('open',o); }
 function openModal(id){ document.getElementById(id).classList.add('open'); }
@@ -708,7 +720,7 @@ function pindah(nama){
   if(nama==='Pelanggan'){ isi='<div style="background:#fff;padding:14px;border-radius:12px"><input id="namaPel" placeholder="Nama pelanggan"><button class="btn btn-dark" onclick="tambahPelanggan()">+ Tambah Pelanggan</button><br>'; if(pelanggan.length){ for(var i=0;i<pelanggan.length;i++){ isi+='<div style="padding:8px 0;border-bottom:1px solid #eee">'+pelanggan[i]+'</div>'; } } else { isi+='<p>Belum ada pelanggan</p>'; } isi+='</div>'; }
   document.getElementById('isiLain').innerHTML=isi;
 }
-function tambahPelanggan(){ var n=document.getElementById('namaPel').value; if(!n) return; pelanggan.push(n); localStorage.setItem('cigar_pelanggan',JSON.stringify(pelanggan)); if(window.CigarFirebaseSync) window.CigarFirebaseSync.schedule(); pindah('Pelanggan'); }
+function tambahPelanggan(){ var n=document.getElementById('namaPel').value; if(!n) return; pelanggan.push(n); localStorage.setItem('cigar_pelanggan',JSON.stringify(pelanggan)); if(!navigator.onLine) localStorage.setItem('cigar_pending_offline_sync','true'); if(window.CigarFirebaseSync) window.CigarFirebaseSync.schedule(); pindah('Pelanggan'); }
 function exportLaporan(){
   var txt=(toko.strukAtas||'')+'\nLAPORAN '+(toko.nama||'Cigar Mart')+'\n'+(toko.alamat||'')+'\nFilter: '+laporanFilter+'\n\n';
   for(var i=0;i<riwayat.length;i++){ var r=riwayat[i]; if(!isInLaporanRange(r.tanggalSaja||'')) continue; var itemsTxt=''; if(r.items){ for(var j=0;j<r.items.length;j++){ itemsTxt+=r.items[j].nama+' x'+r.items[j].qty+', '; } } txt+=r.tanggal+' | '+r.nama+' | '+r.metode+' | '+(r.status||'')+' | Total '+rp(r.total)+' | Dibayar '+rp(getDibayar(r))+' | Sisa '+rp(getSisa(r))+'\n  Items: '+itemsTxt+'\n\n'; }
