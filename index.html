@@ -477,7 +477,9 @@ function buatHTMLKasbon(list){
   var out='<input id="cariKasbon" placeholder="🔍 Cari Nama... contoh: Ali" oninput="cariKasbon(this.value)">';
   out+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button onclick="setFilterKasbon(\'semua\')">Semua</button><button onclick="setFilterKasbon(\'belum\')">Belum Lunas</button><button onclick="setFilterKasbon(\'lunas\')">Lunas</button></div>';
   if(order.length===0) return out+'<p style="text-align:center;color:#888">Belum ada kasbon</p>';
-  order.forEach(function(keyrn){
+  var warnaKartu=['#ffffff','#f0fdf4','#eff6ff'];
+  var warnaGaris=['#22c55e','#3b82f6','#eab308'];
+  order.forEach(function(keyrn, idx){
     var g=gabung[keyrn];
     var totalKasbon=0,totalDibayar=0;
     g.transaksi.forEach(function(t){ totalKasbon+=(t.total||0); totalDibayar+=getDibayar(t); });
@@ -495,7 +497,9 @@ function buatHTMLKasbon(list){
       });
       if(tgl) itemsHtml+='<div style="padding:0 6px 4px;font-size:11px;color:#888">'+tgl+'</div>';
     });
-    out+='<div class="kartu-kasbon-gabung" data-nama="'+keyrn+'" style="background:#fff;border:1px solid #eee;border-radius:10px;margin-top:8px;overflow:hidden">'
+    var bg=warnaKartu[idx % 3];
+    var garis=warnaGaris[idx % 3];
+    out+='<div class="kartu-kasbon-gabung" data-nama="'+keyrn+'" style="background:'+bg+';border:1px solid #e5e7eb;border-left:5px solid '+garis+';border-radius:10px;margin-top:10px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.06)">'
     +'<div style="display:flex;justify-content:space-between;gap:6px;align-items:center;padding:7px 6px;font-size:13px"><b style="flex:1">'+g.nama.toUpperCase()+'</b><span style="color:#888;font-size:12px">'+g.transaksi.length+' transaksi</span><span style="flex:1;text-align:right">'+statusBtn+'</span></div>'
     +itemsHtml
     +'<div style="display:flex;justify-content:space-between;padding:6px;border-top:1px solid #eee;font-size:13px"><b>Total</b><b>'+rp(totalKasbon)+'</b></div>'
