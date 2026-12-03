@@ -472,21 +472,21 @@ function buatHTMLKasbon(list){
   return out;
 }
 function lunasSemuaKasbon(key,metode){
-  riwayat.filter(function(r){return r.isKasbon && (r.namaKasbon||'Tanpa Nama').trim().toLowerCase()===key;}).forEach(function(r){
+  riwayat.filter(function(r){return r.isKasbon && (r.namaKasbon||r.nama||r.pelanggan||'Tanpa Nama').trim().toLowerCase()===key;}).forEach(function(r){
     var sisa=(r.total||0)-(r.dibayar||0);
     if(sisa>0){ r.dibayar=r.total; r.status='Lunas'; if(metode==='Cash'){saldo.cash+=sisa;} else {saldo.qr+=sisa;} }
   }); saveData(); render();
 }
 function bayarSebagianSemuaKasbon(key){
   var j=prompt('Bayar sebagian berapa?'); if(!j) return; j=parseInt(j.replace(/\D/g,'')); if(!j) return;
-  var list=riwayat.filter(function(r){return r.isKasbon && (r.namaKasbon||'Tanpa Nama').trim().toLowerCase()===key && r.status!=='Lunas';});
+  var list=riwayat.filter(function(r){return r.isKasbon && (r.namaKasbon||r.nama||r.pelanggan||'Tanpa Nama').trim().toLowerCase()===key && r.status!=='Lunas';});
   for(var i=0;i<list.length;i++){ if(j<=0) break; var r=list[i]; var sisa=(r.total||0)-(r.dibayar||0); var bayar=Math.min(sisa,j); r.dibayar=(r.dibayar||0)+bayar; if(r.dibayar>=r.total) r.status='Lunas'; j-=bayar; }
   saveData(); render();
 }
 function tagihSemuaKasbon(key){
-  var list=riwayat.filter(function(r){return r.isKasbon && (r.namaKasbon||'Tanpa Nama').trim().toLowerCase()===key;});
+  var list=riwayat.filter(function(r){return r.isKasbon && (r.namaKasbon||r.nama||r.pelanggan||'Tanpa Nama').trim().toLowerCase()===key;});
   var sisa=list.reduce(function(s,r){return s+((r.total||0)-(r.dibayar||0));},0);
-  var nama=list.length?list[0].namaKasbon:'';
+  var nama=list.length?(list[0].namaKasbon||list[0].nama||list[0].pelanggan):'';
   window.open('https://wa.me/?text='+encodeURIComponent('Halo '+nama+', total kasbon kamu '+rp(sisa)+'. Mohon segera dilunasi ya, terima kasih!'),'_blank');
 }
 function cariKasbon(keyword){
