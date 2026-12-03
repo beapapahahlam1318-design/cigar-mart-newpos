@@ -173,6 +173,11 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #ddd;ma
   <button class="btn btn-dark" style="margin-top:8px" onclick="shareStrukPNG()">Share Struk PNG (Gambar)</button>
   <button class="btn" style="background:#eee;margin-top:8px" onclick="closeModal('modalStruk')">Tutup</button>
 </div></div>
+<div class="modal" id="modalAksiKasbon"><div class="sheet">
+  <h3 id="judulAksiKasbon" style="margin:0 0 12px;text-align:center">Aksi Kasbon</h3>
+  <div id="isiAksiKasbon"></div>
+  <button class="btn" onclick="closeModal('modalAksiKasbon')" style="background:#eee;margin-top:8px">Tutup</button>
+</div></div>  
 <script>
 function rp(n){return 'Rp'+Number(n||0).toLocaleString('id-ID')}
 function getProdukDefault(){ return [{id:1,nama:'ANGKER SPLASH MANGGO',harga:15000,stok:99,kat:'Minuman',foto:'',tampil:true},{id:2,nama:'ESTE MELON',harga:15000,stok:99,kat:'Minuman',foto:'',tampil:true}]; }
@@ -474,33 +479,38 @@ function buatHTMLKasbon(list){
     g.transaksi.forEach(function(t){ totalKasbon+=(t.total||0); totalDibayar+=getDibayar(t); });
     var totalSisa=totalKasbon-totalDibayar;
     var adaBelum=g.transaksi.some(function(t){return t.status!=='Lunas';});
-    var statusTxt=adaBelum?'Belum Lunas':'Lunas';
+    var statusTxt=adaBelum?'Belum Lunas ▼':'Lunas';
+    var statusBtn=adaBelum
+      ? '<button onclick="bukaPopupAksiKasbon(\''+keyrn+'\')" style="border:none;background:#fef3c7;color:#92400e;font-size:12px;font-weight:800;padding:4px 8px;border-radius:20px;cursor:pointer">'+statusTxt+'</button>'
+      : '<b style="color:#166534;font-size:12px">Lunas</b>';
     var itemsHtml='';
     g.transaksi.forEach(function(t){
       var tgl=t.tanggal||t.waktu||t.tgl||'';
-      var itemTxt=(t.items||[]).map(function(j){return j.nama+' x'+j.qty+' - '+rp(j.harga*j.qty);}).join('<br>');
-      itemsHtml+='<div style="margin-top:10px"><b>'+tgl+'</b><br>'+itemTxt+'</div>';
+      (t.items||[]).forEach(function(it){
+        itemsHtml+='<div style="display:flex;justify-content:space-between;padding:4px 6px;border-top:1px solid #eee;font-size:13px"><span>'+it.nama+' x'+it.qty+'</span><span>'+rp(it.subtotal||it.harga*it.qty)+'</span></div>';
+      });
+      if(tgl) itemsHtml+='<div style="padding:0 6px 4px;font-size:11px;color:#888">'+tgl+'</div>';
     });
-    var btnKasbon='';
-    if(adaBelum){
-      btnKasbon='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">'
-      +'<button onclick="tagihSemuaKasbon(\''+keyrn+'\')" style="background:#22c55e;color:#fff;padding:10px;border:0;border-radius:10px">💬 Tagih WA</button>'
-      +'<button onclick="bayarSebagianSemuaKasbon(\''+keyrn+'\')" style="background:#fef9c3;padding:10px;border:0;border-radius:10px">➗ Sebagian</button>'
-      +'<button onclick="lunasSemuaKasbon(\''+keyrn+'\',\'Cash\')" style="background:#16a34a;color:#fff;padding:10px;border:0;border-radius:10px">💵 Lunas Cash</button>'
-      +'<button onclick="lunasSemuaKasbon(\''+keyrn+'\',\'QR\')" style="background:#1e293b;color:#fff;padding:10px;border:0;border-radius:10px">📱 Lunas QR</button></div>';
-    }
-    out+='<div class="kartu-kasbon-gabung" data-nama="'+keyrn+'" style="background:#fff;padding:14px;border-radius:14px;margin-top:12px">'
-    +'<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">'+g.nama.toUpperCase()+'</b><span>'+statusTxt+'</span></div>'
-    +'<small>'+g.transaksi.length+' transaksi</small>'
+    out+='<div class="kartu-kasbon-gabung" data-nama="'+keyrn+'" style="background:#fff;border:1px solid #eee;border-radius:10px;margin-top:8px;overflow:hidden">'
+    +'<div style="display:flex;justify-content:space-between;gap:6px;align-items:center;padding:7px 6px;font-size:13px"><b style="flex:1">'+g.nama.toUpperCase()+'</b><span style="color:#888;font-size:12px">'+g.transaksi.length+' transaksi</span><span style="flex:1;text-align:right">'+statusBtn+'</span></div>'
     +itemsHtml
-    +'<div style="margin-top:12px;border-top:1px dashed #ddd;padding-top:8px">'
-    +'<div style="display:flex;justify-content:space-between"><span>Total</span><b>'+rp(totalKasbon)+'</b></div>'
-    +'<div style="display:flex;justify-content:space-between"><span>Terbayar</span><b>'+rp(totalDibayar)+'</b></div>'
-    +'<div style="display:flex;justify-content:space-between"><span>Sisa</span><b style="color:red">'+rp(totalSisa)+'</b></div></div>'
-    +btnKasbon
+    +'<div style="display:flex;justify-content:space-between;padding:6px;border-top:1px solid #eee;font-size:13px"><b>Total</b><b>'+rp(totalKasbon)+'</b></div>'
+    +'<div style="display:flex;justify-content:space-between;padding:6px;border-top:1px solid #eee;font-size:13px"><span>Terbayar</span><b>'+rp(totalDibayar)+'</b></div>'
+    +'<div style="display:flex;justify-content:space-between;padding:6px;border-top:1px solid #eee;font-size:13px"><span>Sisa</span><b style="color:#dc2626">'+rp(totalSisa)+'</b></div>'
     +'</div>';
   });
   return out;
+}
+function bukaPopupAksiKasbon(keyrn){
+  var list=riwayat.filter(function(r){return isKasbonOrang(r,keyrn);});
+  var nama=list.length?(list[0].namaKasbon||list[0].nama||list[0].pelanggan):keyrn;
+  document.getElementById('judulAksiKasbon').innerText='Aksi Kasbon - '+String(nama).toUpperCase();
+  document.getElementById('isiAksiKasbon').innerHTML=
+    '<button class="btn" style="background:#22c55e;color:#fff;margin-bottom:8px" onclick="closeModal(\'modalAksiKasbon\');tagihSemuaKasbon(\''+keyrn+'\')">💬 Tagih via WA</button>'
+    +'<button class="btn" style="background:#fef9c3;margin-bottom:8px" onclick="closeModal(\'modalAksiKasbon\');bayarSebagianSemuaKasbon(\''+keyrn+'\')">➗ Bayar Sebagian</button>'
+    +'<button class="btn btn-green" style="margin-bottom:8px" onclick="closeModal(\'modalAksiKasbon\');lunasSemuaKasbon(\''+keyrn+'\',\'Cash\')">💵 Lunas via Cash</button>'
+    +'<button class="btn btn-dark" onclick="closeModal(\'modalAksiKasbon\');lunasSemuaKasbon(\''+keyrn+'\',\'QR\')">📱 Lunas via QR</button>';
+  openModal('modalAksiKasbon');
 }
 function isKasbonOrang(r,keyrn){
   var nama=(r.namaKasbon||r.nama||r.pelanggan||'Tanpa Nama').trim().toLowerCase();
