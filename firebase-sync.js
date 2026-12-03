@@ -137,6 +137,7 @@ async function uploadState(state) {
   } catch (error) {
     console.error("Firebase sync:", error);
     status("Belum tersinkron: " + (error.message || "periksa koneksi"), true);
+    throw error;
   } finally {
     syncing = false;
   }
@@ -188,7 +189,7 @@ async function initializeUserData(user) {
 function scheduleSync() {
   if (!activeUser || localStorage.getItem("cigar_pending_offline_sync") === "true") return;
   clearTimeout(syncTimer);
-  syncTimer = setTimeout(() => uploadState(localSnapshot()), 1200);
+  syncTimer = setTimeout(() => uploadState(localSnapshot()).catch(() => {}), 1200);
 }
 window.CigarFirebaseSync = {
   schedule: scheduleSync,
