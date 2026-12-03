@@ -167,8 +167,8 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #ddd;ma
 <div class="modal" id="modalStruk"><div class="sheet">
   <h3 style="text-align:center;margin:0 0 12px">Struk Berhasil</h3>
   <div id="isiStruk" class="struk-box"></div>
-  <button class="btn" style="background:#25D366;color:#fff;margin-top:12px" onclick="shareStrukWA()">Share via WhatsApp</button>
-  <button class="btn btn-dark" style="margin-top:8px" onclick="printStruk()">Print Struk</button>
+  <button class="btn" style="background:#25D366;color:#fff;margin-top:12px" onclick="shareStrukWA()">Share via WhatsApp (Teks)</button>
+  <button class="btn btn-dark" style="margin-top:8px" onclick="shareStrukPNG()">Share Struk PNG (Gambar)</button>
   <button class="btn" style="background:#eee;margin-top:8px" onclick="closeModal('modalStruk')">Tutup</button>
 </div></div>
 <script>
@@ -273,20 +273,34 @@ function buatStrukText(r){
 }
 function tampilkanStruk(r){ lastStruk=r; lastStrukText=buatStrukText(r); document.getElementById('isiStruk').innerText=lastStrukText; openModal('modalStruk'); }
 function shareStrukWA(){ if(!lastStrukText) return; var url='https://wa.me/?text='+encodeURIComponent(lastStrukText); window.open(url,'_blank'); }
-function printStruk(){ var w=window.open('','_blank'); w.document.write('<pre style="font-family:monospace;font-size:14px">'+lastStrukText.replace(/</g,'&lt;')+'</pre>'); w.document.close(); w.print(); }
+function shareStrukPNG(){
+  if(!lastStrukText) return;
+  var lines=lastStrukText.split('\n');
+  var canvas=document.createElement('canvas');
+  var w=540, pad=28, lineH=26;
+  canvas.width=w;
+  canvas.height=pad*2 + lines.length*lineH + 10;
+  var ctx=canvas.getContext('2d');
+  ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#111111'; ctx.font='15px monospace'; ctx.textBaseline='top';
+  for(var i=0;i<lines.length;i++){ ctx.fillText(lines[i], pad, pad + i*lineH); }
+  canvas.toBlob(function(blob){
+    if(!blob) return;
+    var file=new File([blob],'struk-'+(lastStruk?lastStruk.id:'')+'.png',{type:'image/png'});
+    if(navigator.share && navigator.canShare && navigator.canShare({files:[file]})){
+      navigator.share({files:[file], title:'Struk '+toko.nama, text:'Struk '+toko.nama}).catch(function(){});
+    } else {
+      var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=file.name; a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); },2000);
+    }
+  },'image/png');
+}
 function lihatStrukLama(id){ var r=null; for(var i=0;i<riwayat.length;i++) if(riwayat[i].id===id) r=riwayat[i]; if(r) tampilkanStruk(r); }
 function tagihKasbonWA(id){
   var r=null; for(var i=0;i<riwayat.length;i++) if(riwayat[i].id===id) r=riwayat[i]; if(!r) return;
   var sisa=getSisa(r);
-  var teks='Halo '+r.nama+', ini dari '+(toko.nama||'Cigar Mart')+'.\n\n';
-  teks+='Mau ngingetin, kasbon kamu masih ada sisa '+rp(sisa)+'.\n';
-  teks+='Total belanja: '+rp(r.total)+' \n';
-  teks+='-------------------------------------------------\n';
-  if(r.items){ for(var j=0;j<r.items.length;j++){ teks+=(j+1)+'. '+r.items[j].nama+' x'+r.items[j].qty+' - '+rp(r.items[j].subtotal||r.items[j].harga*r.items[j].qty)+'\n'; } }
-  teks+='\nSudah dibayar: '+rp(getDibayar(r))+'\n';
-  teks+='Sisa: '+rp(sisa)+'\n';
-  teks+='Tanggal: '+r.tanggal+'\n';
-  teks+='\nBisa Cash / QR. Makasih ya 🙏';
+  var teks='Halo, '+r.nama+' total kasbon kamu '+rp(sisa)+'\n\n';
+  if(r.items){ for(var j=0;j<r.items.length;j++){ teks+=(j+1)+'. '+(r.tanggal||'')+' - '+r.items[j].nama+' x'+r.items[j].qty+' - '+rp(r.items[j].subtotal||r.items[j].harga*r.items[j].qty)+'\n'; } }
+  teks+='\nMohon segera lakukan pembayaran. Terima Kasih';
   window.open('https://wa.me/?text='+encodeURIComponent(teks),'_blank');
 }
 function render(){
@@ -492,7 +506,17 @@ function tagihSemuaKasbon(keyrn){
   var list=riwayat.filter(function(r){return isKasbonOrang(r,keyrn);});
   var sisa=list.reduce(function(s,r){return s+getSisa(r);},0);
   var nama=list.length?(list[0].namaKasbon||list[0].nama||list[0].pelanggan):'';
-  window.open('https://wa.me/?text='+encodeURIComponent('Halo '+nama+', total kasbon kamu '+rp(sisa)+'. Mohon segera dilunasi ya, terima kasih!'),'_blank');
+  var teks='Halo, '+nama+' total kasbon kamu '+rp(sisa)+'\n\n';
+  var no=1;
+  list.forEach(function(r){
+    var tgl=r.tanggal||r.tanggalSaja||'';
+    (r.items||[]).forEach(function(it){
+      teks+=no+'. '+tgl+' - '+it.nama+' x'+it.qty+'\n';
+      no++;
+    });
+  });
+  teks+='\nMohon segera lakukan pembayaran. Terima Kasih';
+  window.open('https://wa.me/?text='+encodeURIComponent(teks),'_blank');
 }
 function cariKasbon(keyword){
   var cari=(keyword||'').toLowerCase().trim();
@@ -500,7 +524,7 @@ function cariKasbon(keyword){
     var nama=el.getAttribute('data-nama')||'';
     el.style.display = (!cari || nama.indexOf(cari)>=0) ? '' : 'none';
   });
-}
+}  
 function simpanToko(){
   toko.nama=document.getElementById('tNama').value||'Cigar Mart';
   toko.alamat=document.getElementById('tAlamat').value||'';
