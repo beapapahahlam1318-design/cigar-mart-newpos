@@ -429,43 +429,65 @@ function setFilterKasbon(f){ filterKasbon=f; pindah('Kasbon'); }
 function buatHTMLKasbon(list){
   var gabung={}; var order=[];
   list.forEach(function(t){
-    var nm=(t.nama||'Tanpa Nama').trim(); var key=nm.toLowerCase();
-    if(!gabung[key]){ gabung[key]={nama:nm,transaksi:[]}; order.push(key); }
-    gabung[key].transaksi.push(t);
+    var key=(t.namaKasbon||'Tanpa Nama').trim(); var keyrn=key.toLowerCase();
+    if(!gabung[keyrn]){gabung[keyrn]={nama:key,transaksi:[],order:order.push(keyrn)};}
+    gabung[keyrn].transaksi.push(t);
   });
-  var out='<input id="cariKasbon" placeholder="🔍 Cari nama... contoh: Ali" oninput="cariKasbon(this.value)" style="width:100%;padding:12px;border-radius:12px;border:1px solid #ddd;margin:10px 0 8px;box-sizing:border-box;font-size:14px">'
-  +'<div style="display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap">'
-  +'<button class="filter-btn '+(filterKasbon==='semua'?'active':'')+'" onclick="setFilterKasbon(\'semua\')">Semua</button>'
-  +'<button class="filter-btn '+(filterKasbon==='belum'?'active':'')+'" onclick="setFilterKasbon(\'belum\')">Belum Lunas</button>'
-  +'<button class="filter-btn '+(filterKasbon==='lunas'?'active':'')+'" onclick="setFilterKasbon(\'lunas\')">Lunas</button>'
-  +'</div>';
-  if(!order.length){ return out+'<p style="text-align:center;color:#888">Belum ada kasbon</p>'; }
+  var out='<input id="cariKasbon" placeholder="🔍 Cari Nama... contoh: Ali" oninput="cariKasbon(this.value)">';
+  out+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button onclick="setFilterKasbon(\'semua\')">Semua</button><button onclick="setFilterKasbon(\'belum\')">Belum Lunas</button><button onclick="setFilterKasbon(\'lunas\')">Lunas</button></div>';
+  if(order.length===0) return out+'<p style="text-align:center;color:#888">Belum ada kasbon</p>';
   order.forEach(function(key){
-    var g=gabung[key]; var totalKasbon=0, totalDibayar=0, totalSisa=0, adaBelum=false;
-    g.transaksi.forEach(function(t){ totalKasbon+=Number(t.total||0); totalDibayar+=getDibayar(t); totalSisa+=getSisa(t); if(t.status!=='Lunas') adaBelum=true; });
-    out+='<div class="kartu-kasbon-gabung riwayat-card" data-nama="'+g.nama.toLowerCase()+'" style="padding:14px">'
-    +'<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px;text-transform:uppercase">'+g.nama+'</b><span style="font-size:12px;padding:4px 10px;border-radius:20px;font-weight:700;'+(adaBelum?'background:#fef3c7;color:#92400e':'background:#dcfce7;color:#166534')+'">'+(adaBelum?'🔴 Belum Lunas':'🟢 Lunas')+'</span></div>'
-    +'<small style="color:#888">'+g.transaksi.length+' transaksi</small>'
-    +'<div style="display:flex;justify-content:space-between;margin-top:10px"><span>Total Kasbon</span><b>'+rp(totalKasbon)+'</b></div>'
-    +'<div style="display:flex;justify-content:space-between;font-size:13px;margin-top:4px"><span>Sudah dibayar</span><b>'+rp(totalDibayar)+'</b></div>'
-    +'<div style="display:flex;justify-content:space-between;font-size:13px"><span>Sisa kasbon</span><b style="color:#dc2626">'+rp(totalSisa)+'</b></div>';
+    var g=gabung[key];
+    var totalKasbon=0,totalDibayar=0;
+    g.transaksi.forEach(function(t){ totalKasbon+=(t.total||0); totalDibayar+=(t.dibayar||0); });
+    var totalSisa=totalKasbon-totalDibayar;
+    var adaBelum=g.transaksi.some(function(t){return t.status!=='Lunas';});
+    var statusTxt=adaBelum?'Belum Lunas':'Lunas';
+    var itemsHtml='';
     g.transaksi.forEach(function(t){
-      var dibayar=getDibayar(t), sisa=getSisa(t); var itemsHtml='';
-      if(t.items){ for(var j=0;j<t.items.length;j++){ itemsHtml+='<div style="display:flex;justify-content:space-between;padding:3px 0"><span>'+t.items[j].nama+' x'+t.items[j].qty+'</span><b>'+rp(t.items[j].subtotal||t.items[j].harga*t.items[j].qty)+'</b></div>'; } }
-      var btnKasbon='';
-      if(t.status!=='Lunas'){ btnKasbon='<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px"><button onclick="tagihKasbonWA('+t.id+')" style="border:none;background:#25D366;color:#fff;padding:9px;border-radius:10px;font-weight:800;font-size:12px">💬 Tagih WA</button><button onclick="bayarSebagianKasbon('+t.id+')" style="border:none;background:#fef3c7;color:#92400e;padding:9px;border-radius:10px;font-weight:800;font-size:12px">➗ Sebagian</button><button onclick="lunasiKasbon('+t.id+',\'Cash\')" style="border:none;background:#16a34a;color:#fff;padding:9px;border-radius:10px;font-weight:800;font-size:12px">💵 Lunas Cash</button><button onclick="lunasiKasbon('+t.id+',\'QR\')" style="border:none;background:#0f2a44;color:#fff;padding:9px;border-radius:10px;font-weight:800;font-size:12px">📱 Lunas QR</button></div>'; }
-      out+='<div style="margin-top:12px;background:#f8fafc;padding:10px;border-radius:10px;font-size:13px"><div style="display:flex;justify-content:space-between"><b>'+t.tanggal+'</b><span style="font-size:11px;padding:3px 8px;border-radius:20px;font-weight:700;'+(t.status!=='Lunas'?'background:#fef3c7;color:#92400e':'background:#dcfce7;color:#166534')+'">'+(t.status||'Belum Lunas')+'</span></div>'
-      +'<div style="margin-top:6px">'+itemsHtml+'</div>'
-      +'<div style="display:flex;justify-content:space-between;margin-top:6px"><span>Total</span><b>'+rp(t.total)+'</b></div>'
-      +'<div style="display:flex;justify-content:space-between;font-size:13px"><span>Sudah dibayar</span><b>'+rp(dibayar)+'</b></div>'
-      +'<div style="display:flex;justify-content:space-between;font-size:13px"><span>Sisa kasbon</span><b style="color:#dc2626">'+rp(sisa)+'</b></div>'
-      +btnKasbon
-      +'<div style="display:flex;gap:10px;margin-top:8px"><button onclick="lihatStrukLama('+t.id+')" style="border:none;background:none;color:#5b21b6;font-size:12px;cursor:pointer">Lihat Struk / Share WA</button><button onclick="hapusRiwayat('+t.id+')" style="border:none;background:none;color:#aaa;font-size:12px;cursor:pointer">Hapus</button></div>'
-      +'</div>';
+      var tgl=new Date(t.tanggal).toLocaleString('id-ID');
+      var itemTxt=(t.items||[]).map(function(j){return j.nama+' x'+j.qty+' - '+rp(j.harga*j.qty);}).join('<br>');
+      itemsHtml+='<div style="margin-top:10px"><b>'+tgl+'</b><br>'+itemTxt+'</div>';
     });
-    out+='</div>';
+    var btnKasbon='';
+    if(adaBelum){
+      btnKasbon='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">'
+      +'<button onclick="tagihSemuaKasbon(\''+key+'\')" style="background:#22c55e;color:#fff;padding:10px;border:0;border-radius:10px">💬 Tagih WA</button>'
+      +'<button onclick="bayarSebagianSemuaKasbon(\''+key+'\')" style="background:#fef9c3;padding:10px;border:0;border-radius:10px">➗ Sebagian</button>'
+      +'<button onclick="lunasSemuaKasbon(\''+key+'\',\'Cash\')" style="background:#16a34a;color:#fff;padding:10px;border:0;border-radius:10px">💵 Lunas Cash</button>'
+      +'<button onclick="lunasSemuaKasbon(\''+key+'\',\'QR\')" style="background:#1e293b;color:#fff;padding:10px;border:0;border-radius:10px">📱 Lunas QR</button></div>';
+    }
+    out+='<div class="kartu-kasbon-gabung" style="background:#fff;padding:14px;border-radius:14px;margin-top:12px">'
+    +'<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">'+g.nama.toUpperCase()+'</b><span>'+statusTxt+'</span></div>'
+    +'<small>'+g.transaksi.length+' transaksi</small>'
+    +itemsHtml
+    +'<div style="margin-top:12px;border-top:1px dashed #ddd;padding-top:8px">'
+    +'<div style="display:flex;justify-content:space-between"><span>Total</span><b>'+rp(totalKasbon)+'</b></div>'
+    +'<div style="display:flex;justify-content:space-between"><span>Terbayar</span><b>'+rp(totalDibayar)+'</b></div>'
+    +'<div style="display:flex;justify-content:space-between"><span>Sisa</span><b style="color:red">'+rp(totalSisa)+'</b></div></div>'
+    +btnKasbon
+    +'<div style="display:flex;gap:10px;margin-top:8px"><button onclick="lihatStrukKasbon(\''+key+'\')">🧾 Struk</button></div>'
+    +'</div>';
   });
   return out;
+}
+function lunasSemuaKasbon(key,metode){
+  riwayat.filter(function(r){return r.isKasbon && (r.namaKasbon||'Tanpa Nama').trim().toLowerCase()===key;}).forEach(function(r){
+    var sisa=(r.total||0)-(r.dibayar||0);
+    if(sisa>0){ r.dibayar=r.total; r.status='Lunas'; if(metode==='Cash'){saldo.cash+=sisa;} else {saldo.qr+=sisa;} }
+  }); saveData(); render();
+}
+function bayarSebagianSemuaKasbon(key){
+  var j=prompt('Bayar sebagian berapa?'); if(!j) return; j=parseInt(j.replace(/\D/g,'')); if(!j) return;
+  var list=riwayat.filter(function(r){return r.isKasbon && (r.namaKasbon||'Tanpa Nama').trim().toLowerCase()===key && r.status!=='Lunas';});
+  for(var i=0;i<list.length;i++){ if(j<=0) break; var r=list[i]; var sisa=(r.total||0)-(r.dibayar||0); var bayar=Math.min(sisa,j); r.dibayar=(r.dibayar||0)+bayar; if(r.dibayar>=r.total) r.status='Lunas'; j-=bayar; }
+  saveData(); render();
+}
+function tagihSemuaKasbon(key){
+  var list=riwayat.filter(function(r){return r.isKasbon && (r.namaKasbon||'Tanpa Nama').trim().toLowerCase()===key;});
+  var sisa=list.reduce(function(s,r){return s+((r.total||0)-(r.dibayar||0));},0);
+  var nama=list.length?list[0].namaKasbon:'';
+  window.open('https://wa.me/?text='+encodeURIComponent('Halo '+nama+', total kasbon kamu '+rp(sisa)+'. Mohon segera dilunasi ya, terima kasih!'),'_blank');
 }
 function cariKasbon(keyword){
   var cari=(keyword||'').toLowerCase().trim();
