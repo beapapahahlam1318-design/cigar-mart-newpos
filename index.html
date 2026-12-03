@@ -429,7 +429,7 @@ function setFilterKasbon(f){ filterKasbon=f; pindah('Kasbon'); }
 function buatHTMLKasbon(list){
   var gabung={}; var order=[];
   list.forEach(function(t){
-    var key=(t.namaKasbon||'Tanpa Nama').trim(); var keyrn=key.toLowerCase();
+    var key=(t.namaKasbon||t.nama||t.pelanggan||'Tanpa Nama').trim();
     if(!gabung[keyrn]){gabung[keyrn]={nama:key,transaksi:[],order:order.push(keyrn)};}
     gabung[keyrn].transaksi.push(t);
   });
