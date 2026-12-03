@@ -435,11 +435,23 @@ function buatHTMLRiwayat(list){
   if(!list.length) return '<p style="color:#888">Belum ada transaksi</p>';
   var out='';
   for(var i=0;i<list.length;i++){
-    var r=list[i]; var dibayar=getDibayar(r); var sisa=getSisa(r); var isKasbon=r.metode.indexOf('Kasbon')>=0;
-    var warna=(isKasbon&&r.status!=='Lunas')?'background:#fef3c7;color:#92400e':(r.metode==='QR'?'background:#dbeafe;color:#1e40af':'background:#dcfce7;color:#166534');
-    var itemsHtml=''; if(r.items){ for(var j=0;j<r.items.length;j++){ itemsHtml+='<div style="display:flex;justify-content:space-between;padding:3px 0"><span>'+r.items[j].nama+' x'+r.items[j].qty+'</span><b>'+rp(r.items[j].subtotal||r.items[j].harga*r.items[j].qty)+'</b></div>'; } } else { itemsHtml=(r.jmlItem||0)+' item'; }
-    var infoBayar=''; if(isKasbon){ infoBayar='<div style="display:flex;justify-content:space-between;margin-top:8px;font-size:13px"><span>Sudah dibayar</span><b>'+rp(dibayar)+'</b></div><div style="display:flex;justify-content:space-between;font-size:13px"><span>Sisa kasbon</span><b style="color:#dc2626">'+rp(sisa)+'</b></div>'; }
-    out+='<div class="riwayat-card"><div style="display:flex;justify-content:space-between"><b>'+r.nama+'</b><span style="font-size:11px;padding:4px 8px;border-radius:20px;font-weight:700;'+warna+'">'+r.metode+' - '+(r.status||'Lunas')+'</span></div><small style="color:#888">'+r.tanggal+'</small><div style="margin-top:10px;background:#f8fafc;padding:10px;border-radius:10px;font-size:13px">'+itemsHtml+'</div><div style="display:flex;justify-content:space-between;margin-top:8px"><span>Total</span><b>'+rp(r.total)+'</b></div>'+infoBayar+'<div style="display:flex;gap:10px;margin-top:8px"><button onclick="lihatStrukLama('+r.id+')" style="border:none;background:none;color:#5b21b6;font-size:12px;cursor:pointer">Lihat Struk / Share WA</button><button onclick="hapusRiwayat('+r.id+')" style="border:none;background:none;color:#aaa;font-size:12px;cursor:pointer">Hapus</button></div></div>';
+    var r=list[i]; var isKasbon=r.metode.indexOf('Kasbon')>=0;
+    var statusTxt=r.status||'Lunas';
+    var warnaStatus=(isKasbon&&r.status!=='Lunas')?'color:#b45309':(r.metode==='QR'?'color:#1e40af':'color:#166534');
+    var itemsHtml='';
+    if(r.items){
+      for(var j=0;j<r.items.length;j++){
+        itemsHtml+='<div style="display:flex;justify-content:space-between;padding:4px 6px;border-top:1px solid #eee;font-size:13px"><span>'+r.items[j].nama+' x'+r.items[j].qty+'</span><span>'+rp(r.items[j].subtotal||r.items[j].harga*r.items[j].qty)+'</span></div>';
+      }
+    } else {
+      itemsHtml='<div style="display:flex;justify-content:space-between;padding:4px 6px;border-top:1px solid #eee;font-size:13px"><span>'+(r.jmlItem||0)+' item</span><span>'+rp(r.total)+'</span></div>';
+    }
+    out+='<div style="background:#fff;border:1px solid #eee;border-radius:10px;margin-bottom:8px;overflow:hidden">'
+    +'<div style="display:flex;justify-content:space-between;gap:6px;padding:7px 6px;font-size:13px"><b style="flex:1">'+r.nama+'</b><span style="color:#888;font-size:12px;flex:1;text-align:center">'+r.tanggal+'</span><b style="'+warnaStatus+';font-size:12px;flex:1;text-align:right">'+statusTxt+'</b></div>'
+    +itemsHtml
+    +'<div style="display:flex;justify-content:space-between;padding:6px;border-top:1px solid #eee;font-size:13px"><b>Total</b><b>'+rp(r.total)+'</b></div>'
+    +'<div style="display:flex;border-top:1px solid #eee"><button onclick="lihatStrukLama('+r.id+')" style="flex:1;border:none;background:none;color:#2563eb;font-size:12px;padding:8px 4px;cursor:pointer;border-right:1px solid #eee">lihat struk / share WA</button><button onclick="hapusRiwayat('+r.id+')" style="flex:1;border:none;background:none;color:#2563eb;font-size:12px;padding:8px 4px;cursor:pointer">hapus</button></div>'
+    +'</div>';
   }
   return out;
 }
