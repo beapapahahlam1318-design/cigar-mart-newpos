@@ -100,20 +100,18 @@ function recordsFromState(state) {
 }
 async function replaceCollection(uid, name, records) {
   const col = itemCollection(uid, name);
+  // Read the server-backed collection before syncing. Never infer deletions
+  // from a possibly incomplete offline cache.
   const existing = await getDocs(col);
   const wanted = new Map();
   records.forEach((record, index) => {
     const id = docId(record, index);
     wanted.set(id, cleanRecord(record));
   });
+  // Safety: upsert current local records only. Do not delete cloud records
+  // just because they are absent from this device's possibly stale snapshot.
   let batch = writeBatch(db);
   let count = 0;
-  for (const oldDoc of existing.docs) {
-    if (!wanted.has(oldDoc.id)) {
-      batch.delete(oldDoc.ref);
-      count++;
-    }
-  }
   for (const [id, data] of wanted.entries()) {
     batch.set(doc(col, id), data);
     count++;
@@ -170,7 +168,9 @@ async function downloadState(uid) {
 }
 async function initializeUserData(user) {
   const metaRef = doc(db, ...rootPath(user.uid), "meta");
-  const meta = await getDoc(metaRef);
+  // A cached/missing meta document is not proof that the cloud is empty.
+  // Require a server read before deciding whether this is the first upload.
+  const meta = await getDoc(metaRef, {source: "server"});
   if (!meta.exists() || !meta.data().initialized) {
     status("Menyiapkan data awal ke Firebase...");
     const state = localSnapshot();
@@ -236,15 +236,18 @@ onAuthStateChanged(auth, async (user) => {
   status("Login berhasil. Menyiapkan sinkronisasi...");
   try {
     await initializeUserData(user);
+    localStorage.setItem("cigar_admin_verified", "true");
     showGate(false);
   } catch (error) {
     console.error(error);
-    status("Gagal memuat Firestore: " + (error.message || "periksa Rules dan koneksi"), true);
+    if (!navigator.onLine && localStorage.getItem("cigar_admin_verified") === "true") {
+      showGate(false);
+      status("Mode offline: perubahan tersimpan di perangkat. Sambungkan internet lalu muat ulang untuk sinkronisasi.");
+    } else {
+      status("Gagal memuat Firestore: " + (error.message || "periksa Rules dan koneksi"), true);
+    }
   }
 });
 window.addEventListener("online", () => {
-  if (activeUser) {
-    status("Internet kembali. Menyinkronkan data...");
-    scheduleSync();
-  }
+  status("Internet kembali. Muat ulang aplikasi untuk menyambungkan Firebase dan menyinkronkan data.");
 });
