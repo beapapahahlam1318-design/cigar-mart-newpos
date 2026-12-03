@@ -100,9 +100,6 @@ function recordsFromState(state) {
 }
 async function replaceCollection(uid, name, records) {
   const col = itemCollection(uid, name);
-  // Read the server-backed collection before syncing. Never infer deletions
-  // from a possibly incomplete offline cache.
-  const existing = await getDocs(col);
   const wanted = new Map();
   records.forEach((record, index) => {
     const id = docId(record, index);
@@ -167,6 +164,12 @@ async function downloadState(uid) {
   };
 }
 async function initializeUserData(user) {
+  // Offline edits are intentionally held locally until a safe conflict-review
+  // workflow is available. Never replace them with cloud data on next login.
+  if (localStorage.getItem("cigar_pending_offline_sync") === "true") {
+    status("Ada perubahan saat offline. Data lokal dipertahankan dan sinkronisasi ditahan agar tidak tertimpa. Buat backup sebelum melanjutkan.");
+    return;
+  }
   const metaRef = doc(db, ...rootPath(user.uid), "meta");
   // A cached/missing meta document is not proof that the cloud is empty.
   // Require a server read before deciding whether this is the first upload.
@@ -183,7 +186,7 @@ async function initializeUserData(user) {
   status("Data cloud berhasil dimuat.");
 }
 function scheduleSync() {
-  if (!activeUser) return;
+  if (!activeUser || localStorage.getItem("cigar_pending_offline_sync") === "true") return;
   clearTimeout(syncTimer);
   syncTimer = setTimeout(() => uploadState(localSnapshot()), 1200);
 }
