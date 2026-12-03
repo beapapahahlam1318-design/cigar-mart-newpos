@@ -64,17 +64,33 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #ddd;ma
 .tab-btn.active{background:#0f2a44;color:#fff;border-color:#0f2a44}
 .struk-box{background:#fff;border:1px dashed #ccc;padding:14px;border-radius:10px;font-family:monospace;font-size:13px;line-height:1.5;white-space:pre-wrap}
 </style>
-</head>
+<style>
+#firebaseGate{position:fixed;inset:0;z-index:100000;background:#f8fafc;display:flex;align-items:center;justify-content:center;padding:20px}
+#firebaseGate .gate-card{background:#fff;width:100%;max-width:380px;padding:24px;border-radius:18px;box-shadow:0 10px 35px rgba(15,23,42,.12)}
+#firebaseGate input{width:100%;padding:13px;border:1px solid #cbd5e1;border-radius:10px;margin:8px 0 12px;font-size:16px}
+#firebaseGate button{width:100%;padding:13px;border:0;border-radius:10px;background:#5b21b6;color:white;font-weight:800;font-size:15px}
+#syncStatus{font-size:11px;color:#ddd;margin-left:auto;margin-right:8px}
+</style>
+<div id="firebaseGate"><div class="gate-card">
+<div style="font-size:34px;text-align:center">🧾</div><h2 style="text-align:center;margin:8px 0">Cigar Mart POS</h2>
+<p style="text-align:center;color:#64748b;font-size:13px">Login admin untuk membuka aplikasi</p>
+<form id="firebaseLoginForm"><label style="font-size:13px;font-weight:700">Email admin</label>
+<input id="firebaseEmail" type="email" autocomplete="username" required placeholder="Email Firebase">
+<label style="font-size:13px;font-weight:700">Password</label>
+<input id="firebasePassword" type="password" autocomplete="current-password" required placeholder="Password">
+<button type="submit">LOGIN</button></form>
+<p id="firebaseStatus" style="font-size:12px;line-height:1.5;text-align:center;margin-bottom:0">Menghubungkan ke Firebase...</p>
+</div></div></head>
 <body>
 <button onclick="resetSaldoDanHitungUlang()" style="position:fixed;bottom:80px;right:10px;z-index:9999;background:#ff4444;color:#fff;padding:10px;border:none;border-radius:10px;font-weight:bold;">Reset Saldo</button>
 <div class="top">
-  <button onclick="toggleDrawer(true)">☰</button><b id="judulTop">Kasir</b><button onclick="cariProduk()">🔍</button>
+  <button onclick="toggleDrawer(true)">☰</button><b id="judulTop">Kasir</b><span id="syncStatus">Firebase</span><button onclick="cariProduk()">🔍</button>
 </div>
 <div class="drawer" id="drawer" onclick="toggleDrawer(false)">
 <div class="side" onclick="event.stopPropagation()">
   <div><small>Outlet:</small><br><b id="namaTokoDrawer">Cigar Mart</b></div>
-  <div class="profile"><div class="avatar">👤</div><div style="flex:1"><b id="namaKasirDrawer">Owner</b><br><small>Owner</small></div><span class="premium">PREMIUM</span></div>
-  <div style="margin-top:14px">
+  <div class="profile"><div class="avatar">👤</div><div style="flex:1"><b id="namaKasirDrawer">Owner</b><br><small>Owner</small></div><span class="premium">ADMIN</span></div>
+  <button id="firebaseLogout" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:9px;background:#fff;color:#b91c1c;font-weight:700;margin-bottom:10px">Keluar Akun</button><div style="margin-top:14px">
     <div class="menu-item" onclick="pindah('Kasir')"><span>🧾</span> Kasir</div>
     <div class="menu-item" onclick="pindah('Riwayat Transaksi')"><span>📋</span> Riwayat Transaksi</div>
     <div class="menu-item" onclick="pindah('Kasbon')"><span>📒</span> Daftar Kasbon <span class="badge" id="badgeKasbon">0</span></div>
@@ -220,9 +236,9 @@ let lastStrukText='';
 function getTanggalJualan(){ return tanggalPilihan||new Date(); }
 function gantiTanggal(){ let v=document.getElementById('tanggalManual').value; if(!v){ tanggalPilihan=null; localStorage.removeItem('cigar_tanggal_manual'); } else { tanggalPilihan=new Date(v+'T12:00:00'); localStorage.setItem('cigar_tanggal_manual',v); } updateTanggal(); }
 function resetTanggal(){ tanggalPilihan=null; localStorage.removeItem('cigar_tanggal_manual'); document.getElementById('tanggalManual').value=''; updateTanggal(); }
-function save(){ try{ localStorage.setItem('cigar_produk',JSON.stringify(produk)); localStorage.setItem('cigar_riwayat',JSON.stringify(riwayat)); }catch(e){ alert('Penyimpanan penuh!'); } }
-function saveToko(){ localStorage.setItem('cigar_toko',JSON.stringify(toko)); }
-function saveSaldo(){ localStorage.setItem('cigar_saldo',JSON.stringify(saldo)); localStorage.setItem('cigar_bank',JSON.stringify(banks)); localStorage.setItem('cigar_mutasi',JSON.stringify(mutasi)); localStorage.setItem('cigar_dana',JSON.stringify(dana)); }
+function save(){ try{ localStorage.setItem('cigar_produk',JSON.stringify(produk)); localStorage.setItem('cigar_riwayat',JSON.stringify(riwayat)); }catch(e){ alert('Penyimpanan penuh!'); } if(window.CigarFirebaseSync) window.CigarFirebaseSync.schedule(); }
+function saveToko(){ localStorage.setItem('cigar_toko',JSON.stringify(toko)); if(window.CigarFirebaseSync) window.CigarFirebaseSync.schedule(); }
+function saveSaldo(){ localStorage.setItem('cigar_saldo',JSON.stringify(saldo)); localStorage.setItem('cigar_bank',JSON.stringify(banks)); localStorage.setItem('cigar_mutasi',JSON.stringify(mutasi)); localStorage.setItem('cigar_dana',JSON.stringify(dana)); if(window.CigarFirebaseSync) window.CigarFirebaseSync.schedule(); }
 function resetData(){ if(confirm('Pulihkan produk contoh? Riwayat tidak dihapus.')){ produk=getProdukDefault(); save(); render(); pindah('Kasir'); } }
 function toggleDrawer(o){ document.getElementById('drawer').classList.toggle('open',o); }
 function openModal(id){ document.getElementById(id).classList.add('open'); }
@@ -692,7 +708,7 @@ function pindah(nama){
   if(nama==='Pelanggan'){ isi='<div style="background:#fff;padding:14px;border-radius:12px"><input id="namaPel" placeholder="Nama pelanggan"><button class="btn btn-dark" onclick="tambahPelanggan()">+ Tambah Pelanggan</button><br>'; if(pelanggan.length){ for(var i=0;i<pelanggan.length;i++){ isi+='<div style="padding:8px 0;border-bottom:1px solid #eee">'+pelanggan[i]+'</div>'; } } else { isi+='<p>Belum ada pelanggan</p>'; } isi+='</div>'; }
   document.getElementById('isiLain').innerHTML=isi;
 }
-function tambahPelanggan(){ var n=document.getElementById('namaPel').value; if(!n) return; pelanggan.push(n); localStorage.setItem('cigar_pelanggan',JSON.stringify(pelanggan)); pindah('Pelanggan'); }
+function tambahPelanggan(){ var n=document.getElementById('namaPel').value; if(!n) return; pelanggan.push(n); localStorage.setItem('cigar_pelanggan',JSON.stringify(pelanggan)); if(window.CigarFirebaseSync) window.CigarFirebaseSync.schedule(); pindah('Pelanggan'); }
 function exportLaporan(){
   var txt=(toko.strukAtas||'')+'\nLAPORAN '+(toko.nama||'Cigar Mart')+'\n'+(toko.alamat||'')+'\nFilter: '+laporanFilter+'\n\n';
   for(var i=0;i<riwayat.length;i++){ var r=riwayat[i]; if(!isInLaporanRange(r.tanggalSaja||'')) continue; var itemsTxt=''; if(r.items){ for(var j=0;j<r.items.length;j++){ itemsTxt+=r.items[j].nama+' x'+r.items[j].qty+', '; } } txt+=r.tanggal+' | '+r.nama+' | '+r.metode+' | '+(r.status||'')+' | Total '+rp(r.total)+' | Dibayar '+rp(getDibayar(r))+' | Sisa '+rp(getSisa(r))+'\n  Items: '+itemsTxt+'\n\n'; }
@@ -700,7 +716,31 @@ function exportLaporan(){
   txt+='\nSaldo: Cash '+rp(saldo.cash)+' | QR '+rp(saldo.qr)+' | Total '+rp(totalSemuaSaldo())+'\n'+(toko.strukBawah||'');
   var blob=new Blob([txt],{type:'text/plain'}); var url=URL.createObjectURL(blob); var a=document.createElement('a'); a.href=url; a.download='laporan-cigar-mart.txt'; a.click();
 }
-try{render();}catch(e){document.body.innerHTML='<h1 style="padding:20px;font-family:sans-serif">ERROR: '+e.message+'</h1>';}
+window.CigarPOS = {
+getState:function(){return {produk:produk,riwayat:riwayat,pelanggan:pelanggan,toko:toko,saldo:saldo,banks:banks,mutasi:mutasi,dana:dana};},
+applyState:function(data){
+if(Array.isArray(data.produk))produk=data.produk;
+if(Array.isArray(data.riwayat))riwayat=data.riwayat;
+if(Array.isArray(data.pelanggan))pelanggan=data.pelanggan;
+if(data.toko&&typeof data.toko==='object')toko=Object.assign(toko,data.toko);
+if(data.saldo&&typeof data.saldo==='object')saldo=data.saldo;
+if(Array.isArray(data.banks))banks=data.banks;
+if(Array.isArray(data.mutasi))mutasi=data.mutasi;
+if(Array.isArray(data.dana))dana=data.dana;
+try{
+localStorage.setItem('cigar_produk',JSON.stringify(produk));
+localStorage.setItem('cigar_riwayat',JSON.stringify(riwayat));
+localStorage.setItem('cigar_pelanggan',JSON.stringify(pelanggan));
+localStorage.setItem('cigar_toko',JSON.stringify(toko));
+localStorage.setItem('cigar_saldo',JSON.stringify(saldo));
+localStorage.setItem('cigar_bank',JSON.stringify(banks));
+localStorage.setItem('cigar_mutasi',JSON.stringify(mutasi));
+localStorage.setItem('cigar_dana',JSON.stringify(dana));
+}catch(e){console.warn('Local cache:',e);}
+render();pindah('Kasir');
+}
+};
+try{render();}catch(e){document.body.innerHTML='<h1>ERROR: '+e.message+'</h1>';}
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('sw.js')
@@ -709,5 +749,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
+<script type="module" src="firebase-sync.js"></script>
 </body>
 </html>  
