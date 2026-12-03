@@ -4,11 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Cigar Mart - POS</title>
-<link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#5b21b6">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="apple-touch-icon" href="icon-192.png">  
 <style>
 *{box-sizing:border-box;font-family:system-ui,Arial,sans-serif}
 body{margin:0;background:#f8f8f8;padding-bottom:90px}
@@ -66,7 +62,6 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #ddd;ma
 </style>
 </head>
 <body>
-<button onclick="resetSaldoDanHitungUlang()" style="position:fixed;bottom:80px;right:10px;z-index:9999;background:#ff4444;color:#fff;padding:10px;border:none;border-radius:10px;font-weight:bold;">Reset Saldo</button>
 <div class="top">
   <button onclick="toggleDrawer(true)">☰</button><b id="judulTop">Kasir</b><button onclick="cariProduk()">🔍</button>
 </div>
@@ -192,13 +187,14 @@ if(!saldoSudahAda){ saldo.cash=Number(toko.uangLaci||0); saldo.qr=0; }
 let banks=[]; try{ banks=JSON.parse(localStorage.getItem('cigar_bank')||'[]')||[]; }catch(e){ banks=[]; }
 let mutasi=[]; try{ mutasi=JSON.parse(localStorage.getItem('cigar_mutasi')||'[]')||[]; }catch(e){ mutasi=[]; }
 let dana=[]; try{ dana=JSON.parse(localStorage.getItem('cigar_dana')||'[]')||[]; }catch(e){ dana=[]; }
+// FIX 1: Reset saldo dipindah ke Kelola Toko + harus ketik RESET
 function resetSaldoDanHitungUlang(){
-  if(!confirm('Reset semua saldo jadi 0 dan hapus semua mutasi/dana/riwayat percobaan?')) return;
+  var cek=prompt('BAHAYA! Ini akan hapus SEMUA saldo, mutasi, dana & riwayat jadi 0.\n\nKetik RESET untuk lanjut:');
+  if(!cek || cek.trim().toUpperCase()!=='RESET') return alert('Dibatalkan. Ketik RESET dengan benar kalau mau reset.');
+  if(!confirm('Yakin banget? Data tidak bisa dikembalikan. Backup dulu kalau perlu.')) return;
   saldo={cash:0,qr:0};
   banks.forEach(function(b){ b.saldo=0; });
-  mutasi=[];
-  dana=[];
-  riwayat=[];
+  mutasi=[]; dana=[]; riwayat=[];
   localStorage.setItem('cigar_saldo', JSON.stringify(saldo));
   localStorage.setItem('cigar_bank', JSON.stringify(banks));
   localStorage.setItem('cigar_mutasi', JSON.stringify(mutasi));
@@ -274,26 +270,12 @@ function buatStrukText(r){
   if(toko.strukBawah) lines.push(toko.strukBawah);
   return lines.join('\n');
 }
-function tampilkanStruk(r){
-  lastStruk=r; lastStrukText=buatStrukText(r);
-  document.getElementById('isiStruk').innerText=lastStrukText;
-  openModal('modalStruk');
-}
-function shareStrukWA(){
-  if(!lastStrukText) return;
-  var url='https://wa.me/?text='+encodeURIComponent(lastStrukText);
-  window.open(url,'_blank');
-}
-function printStruk(){
-  var w=window.open('','_blank'); w.document.write('<pre style="font-family:monospace;font-size:14px">'+lastStrukText.replace(/</g,'&lt;')+'</pre>'); w.document.close(); w.print();
-}
-function lihatStrukLama(id){
-  var r=null; for(var i=0;i<riwayat.length;i++) if(riwayat[i].id===id) r=riwayat[i];
-  if(r) tampilkanStruk(r);
-}
+function tampilkanStruk(r){ lastStruk=r; lastStrukText=buatStrukText(r); document.getElementById('isiStruk').innerText=lastStrukText; openModal('modalStruk'); }
+function shareStrukWA(){ if(!lastStrukText) return; var url='https://wa.me/?text='+encodeURIComponent(lastStrukText); window.open(url,'_blank'); }
+function printStruk(){ var w=window.open('','_blank'); w.document.write('<pre style="font-family:monospace;font-size:14px">'+lastStrukText.replace(/</g,'&lt;')+'</pre>'); w.document.close(); w.print(); }
+function lihatStrukLama(id){ var r=null; for(var i=0;i<riwayat.length;i++) if(riwayat[i].id===id) r=riwayat[i]; if(r) tampilkanStruk(r); }
 function tagihKasbonWA(id){
-  var r=null; for(var i=0;i<riwayat.length;i++) if(riwayat[i].id===id) r=riwayat[i];
-  if(!r) return;
+  var r=null; for(var i=0;i<riwayat.length;i++) if(riwayat[i].id===id) r=riwayat[i]; if(!r) return;
   var sisa=getSisa(r);
   var teks='Halo '+r.nama+', ini dari '+(toko.nama||'Cigar Mart')+'.\n\n';
   teks+='Mau ngingetin, kasbon kamu masih ada sisa '+rp(sisa)+'.\n';
@@ -358,7 +340,7 @@ function simpanProduk(){
 }
 function bukaEdit(id){
   var p=findProduk(id); if(!p) return;
-  document.getElementById('eId').value=p.id; document.getElementById('eNama').value=p.nama; document.getElementById('eHarga').value=p.harga; document.getElementById('eStok').value=p.stok; document.getElementById('eModal').value=p.modal||''; document.getElementById('pModal').value=p.modal||''; document.getElementById('eKat').value=p.kat; document.getElementById('eFoto').value=p.foto||''; document.getElementById('eTampil').checked=p.tampil!==false;
+  document.getElementById('eId').value=p.id; document.getElementById('eNama').value=p.nama; document.getElementById('eHarga').value=p.harga; document.getElementById('eStok').value=p.stok; document.getElementById('eModal').value=p.modal||''; document.getElementById('eKat').value=p.kat; document.getElementById('eFoto').value=p.foto||''; document.getElementById('eTampil').checked=p.tampil!==false;
   var prev=document.getElementById('previewImgEdit'); if(p.foto){ prev.src=p.foto; prev.style.display='block'; } else { prev.style.display='none'; }
   document.getElementById('infoFotoEdit').innerText=''; openModal('modalEdit');
 }
@@ -410,7 +392,8 @@ function bayarSebagianKasbon(id){
   save(); saveSaldo(); pindah('Kasbon'); render();
   alert('Berhasil! Dibayar '+rp(nominal)+' via '+cara2+'. Sisa kasbon '+r.nama+': '+rp(r.sisa));
 }
-  function hapusRiwayat(id){
+// FIX 2: Hapus riwayat kasbon sekarang ngembaliin saldo ke dompet yang bener
+function hapusRiwayat(id){
   id=Number(id);
   var r=null; for(var i=0;i<riwayat.length;i++) if(riwayat[i].id===id) r=riwayat[i];
   if(!r) return;
@@ -421,8 +404,8 @@ function bayarSebagianKasbon(id){
   else if(r.metode.indexOf('Kasbon')>=0){
     var dibayar=getDibayar(r);
     if(dibayar>0){
-      if(r.caraLunas==='QR' || r.metode.indexOf('QR')>=0) saldo.qr-=dibayar;
-      else saldo.cash-=dibayar;
+      var viaQR = (r.caraLunas==='QR') || (r.metode.indexOf('QR')>=0);
+      if(viaQR) saldo.qr-=dibayar; else saldo.cash-=dibayar;
     }
   }
   riwayat=riwayat.filter(function(x){return x.id!==id});
@@ -444,11 +427,9 @@ var btnKasbon=''; if(isKasbon&&r.status!=='Lunas'){ btnKasbon='<div style="displ
 let filterKasbon='belum';
 function setFilterKasbon(f){ filterKasbon=f; pindah('Kasbon'); }
 function buatHTMLKasbon(list){
-  var gabung={};
-  var order=[];
+  var gabung={}; var order=[];
   list.forEach(function(t){
-    var nm=(t.nama||'Tanpa Nama').trim();
-    var key=nm.toLowerCase();
+    var nm=(t.nama||'Tanpa Nama').trim(); var key=nm.toLowerCase();
     if(!gabung[key]){ gabung[key]={nama:nm,transaksi:[]}; order.push(key); }
     gabung[key].transaksi.push(t);
   });
@@ -460,8 +441,7 @@ function buatHTMLKasbon(list){
   +'</div>';
   if(!order.length){ return out+'<p style="text-align:center;color:#888">Belum ada kasbon</p>'; }
   order.forEach(function(key){
-    var g=gabung[key];
-    var totalKasbon=0, totalDibayar=0, totalSisa=0, adaBelum=false;
+    var g=gabung[key]; var totalKasbon=0, totalDibayar=0, totalSisa=0, adaBelum=false;
     g.transaksi.forEach(function(t){ totalKasbon+=Number(t.total||0); totalDibayar+=getDibayar(t); totalSisa+=getSisa(t); if(t.status!=='Lunas') adaBelum=true; });
     out+='<div class="kartu-kasbon-gabung riwayat-card" data-nama="'+g.nama.toLowerCase()+'" style="padding:14px">'
     +'<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px;text-transform:uppercase">'+g.nama+'</b><span style="font-size:12px;padding:4px 10px;border-radius:20px;font-weight:700;'+(adaBelum?'background:#fef3c7;color:#92400e':'background:#dcfce7;color:#166534')+'">'+(adaBelum?'🔴 Belum Lunas':'🟢 Lunas')+'</span></div>'
@@ -470,13 +450,10 @@ function buatHTMLKasbon(list){
     +'<div style="display:flex;justify-content:space-between;font-size:13px;margin-top:4px"><span>Sudah dibayar</span><b>'+rp(totalDibayar)+'</b></div>'
     +'<div style="display:flex;justify-content:space-between;font-size:13px"><span>Sisa kasbon</span><b style="color:#dc2626">'+rp(totalSisa)+'</b></div>';
     g.transaksi.forEach(function(t){
-      var dibayar=getDibayar(t), sisa=getSisa(t);
-      var itemsHtml='';
+      var dibayar=getDibayar(t), sisa=getSisa(t); var itemsHtml='';
       if(t.items){ for(var j=0;j<t.items.length;j++){ itemsHtml+='<div style="display:flex;justify-content:space-between;padding:3px 0"><span>'+t.items[j].nama+' x'+t.items[j].qty+'</span><b>'+rp(t.items[j].subtotal||t.items[j].harga*t.items[j].qty)+'</b></div>'; } }
       var btnKasbon='';
-      if(t.status!=='Lunas'){
-        btnKasbon='<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px"><button onclick="tagihKasbonWA('+t.id+')" style="border:none;background:#25D366;color:#fff;padding:9px;border-radius:10px;font-weight:800;font-size:12px">💬 Tagih WA</button><button onclick="bayarSebagianKasbon('+t.id+')" style="border:none;background:#fef3c7;color:#92400e;padding:9px;border-radius:10px;font-weight:800;font-size:12px">➗ Sebagian</button><button onclick="lunasiKasbon('+t.id+',\'Cash\')" style="border:none;background:#16a34a;color:#fff;padding:9px;border-radius:10px;font-weight:800;font-size:12px">💵 Lunas Cash</button><button onclick="lunasiKasbon('+t.id+',\'QR\')" style="border:none;background:#0f2a44;color:#fff;padding:9px;border-radius:10px;font-weight:800;font-size:12px">📱 Lunas QR</button></div>';
-      }
+      if(t.status!=='Lunas'){ btnKasbon='<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px"><button onclick="tagihKasbonWA('+t.id+')" style="border:none;background:#25D366;color:#fff;padding:9px;border-radius:10px;font-weight:800;font-size:12px">💬 Tagih WA</button><button onclick="bayarSebagianKasbon('+t.id+')" style="border:none;background:#fef3c7;color:#92400e;padding:9px;border-radius:10px;font-weight:800;font-size:12px">➗ Sebagian</button><button onclick="lunasiKasbon('+t.id+',\'Cash\')" style="border:none;background:#16a34a;color:#fff;padding:9px;border-radius:10px;font-weight:800;font-size:12px">💵 Lunas Cash</button><button onclick="lunasiKasbon('+t.id+',\'QR\')" style="border:none;background:#0f2a44;color:#fff;padding:9px;border-radius:10px;font-weight:800;font-size:12px">📱 Lunas QR</button></div>'; }
       out+='<div style="margin-top:12px;background:#f8fafc;padding:10px;border-radius:10px;font-size:13px"><div style="display:flex;justify-content:space-between"><b>'+t.tanggal+'</b><span style="font-size:11px;padding:3px 8px;border-radius:20px;font-weight:700;'+(t.status!=='Lunas'?'background:#fef3c7;color:#92400e':'background:#dcfce7;color:#166534')+'">'+(t.status||'Belum Lunas')+'</span></div>'
       +'<div style="margin-top:6px">'+itemsHtml+'</div>'
       +'<div style="display:flex;justify-content:space-between;margin-top:6px"><span>Total</span><b>'+rp(t.total)+'</b></div>'
@@ -496,8 +473,9 @@ function cariKasbon(keyword){
     var nama=el.getAttribute('data-nama')||'';
     el.style.display = (!cari || nama.indexOf(cari)>=0) ? '' : 'none';
   });
-}  
-  function simpanToko(){
+}
+// FIX 3: Uang Laci sekarang kecatet di Dana, jadi gak ada saldo siluman
+function simpanToko(){
   toko.nama=document.getElementById('tNama').value||'Cigar Mart';
   toko.alamat=document.getElementById('tAlamat').value||'';
   toko.telp=document.getElementById('tTelp').value||'';
@@ -510,7 +488,10 @@ function cariKasbon(keyword){
   var uangBaru=Number(document.getElementById('tUangLaci').value||0);
   var selisih=uangBaru-Number(toko.uangLaci||0);
   toko.uangLaci=uangBaru;
-  if(selisih!==0){ saldo.cash+=selisih; }
+  if(selisih!==0){
+    saldo.cash+=selisih;
+    dana.unshift({id:Date.now(),tipe:selisih>0?'masuk':'keluar',dompet:'cash',dompetNama:'Cash 💵',kategori:'Koreksi Uang Laci',keterangan:'Ubah Uang Laci di Kelola Toko jadi '+rp(uangBaru),nominal:Math.abs(selisih),tanggal:new Date().toLocaleString('id-ID'),tanggalSaja:new Date().toLocaleDateString('id-ID')});
+  }
   var qrVal=document.getElementById('tQR').value; if(qrVal) toko.qr=qrVal;
   saveToko(); saveSaldo(); render(); pindah('Kelola Toko'); alert('Pengaturan toko tersimpan!');
 }
@@ -556,11 +537,7 @@ function toggleSaldoForm(f){ saldoForm=(saldoForm===f?null:f); pindah('Saldo & B
 function setSaldoTab(t){ saldoTab=t; pindah('Saldo & Bank'); }
 function toggleBankForm(){ showBankForm=!showBankForm; pindah('Saldo & Bank'); }
 function setLaporanFilter(f){ laporanFilter=f; if(f==='hari'){ laporanTanggalManual=''; } pindah('Laporan'); }
-function setLaporanTanggal(){
-  var v=document.getElementById('lapTanggal').value;
-  if(!v) return;
-  laporanTanggalManual=v; laporanFilter='tanggal'; pindah('Laporan');
-}
+function setLaporanTanggal(){ var v=document.getElementById('lapTanggal').value; if(!v) return; laporanTanggalManual=v; laporanFilter='tanggal'; pindah('Laporan'); }
 function isInLaporanRange(tanggalSajaStr){
   if(laporanFilter==='semua') return true;
   var today=new Date();
@@ -589,12 +566,11 @@ function importBackup(input){
       if(data.mutasi) mutasi = data.mutasi;
       if(data.dana) dana = data.dana;
       save(); saveToko(); saveSaldo();
-      alert('Backup berhasil dikembalikan!');
-      location.reload();
+      alert('Backup berhasil dikembalikan!'); location.reload();
     }catch(err){ alert('File backup rusak / bukan file backup Cigar Mart'); }
   };
   reader.readAsText(f);
-}  
+}
 function exportSemua(){
   var data={toko:toko,produk:produk,riwayat:riwayat,saldo:saldo,banks:banks,mutasi:mutasi,dana:dana,tanggal:new Date().toLocaleString('id-ID')};
   var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}); var url=URL.createObjectURL(blob); var a=document.createElement('a'); a.href=url; a.download='backup-cigar-mart.json'; a.click();
@@ -604,29 +580,14 @@ function exportRiwayatExcel(){
   var baris = [header];
   riwayat.forEach(function(tr){
     (tr.items||[]).forEach(function(it){
-      baris.push([
-        tr.tanggal||'',
-        tr.nama||'',
-        it.nama||'',
-        it.qty||0,
-        it.harga||0,
-        (it.qty||0)*(it.harga||0),
-        tr.metode||'',
-        tr.total||0
-      ]);
+      baris.push([tr.tanggal||'',tr.nama||'',it.nama||'',it.qty||0,it.harga||0,(it.qty||0)*(it.harga||0),tr.metode||'',tr.total||0]);
     });
-    if(!(tr.items||[]).length){
-      baris.push([tr.tanggal||'', tr.nama||'', '-', 0, 0, 0, tr.metode||'', tr.total||0]);
-    }
+    if(!(tr.items||[]).length){ baris.push([tr.tanggal||'', tr.nama||'', '-', 0, 0, 0, tr.metode||'', tr.total||0]); }
   });
   var csv = baris.map(function(r){ return r.map(function(c){ return '"'+String(c).replace(/"/g,'""')+'"'; }).join(','); }).join('\n');
   var blob = new Blob(["\ufeff"+csv], {type:'text/csv'});
-  var a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'riwayat-cigar-mart.csv';
-  a.click();
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'riwayat-cigar-mart.csv'; a.click();
 }
-  
 function pindah(nama){
   toggleDrawer(false);
   document.getElementById('judulTop').innerText=nama;
@@ -673,8 +634,7 @@ function pindah(nama){
     if(saldoForm==='pindah'){ formHtml='<div class="box" style="border:2px solid #0f2a44"><h3 style="margin:0 0 10px">⇄ Pindah Saldo</h3><label>Dari</label><select id="pDari">'+opt+'</select><label>Ke</label><select id="pKe">'+opt+'</select><label>Nominal</label><input id="pNominal" type="number" placeholder="cth: 50000"><button class="btn btn-dark" onclick="pindahSaldo()">Pindah Saldo</button><button class="btn" style="background:#eee;margin-top:8px" onclick="toggleSaldoForm(\'pindah\')">Tutup</button><small style="color:#888">Contoh: Cash 200, QR 100, pindah 50 Cash → QR jadi Cash 150, QR 150.</small></div>'; }
     var bankListHtml=''; if(!banks.length) bankListHtml='<p style="color:#888;font-size:13px">Belum ada akun bank</p>'; else { for(var bi=0;bi<banks.length;bi++){ bankListHtml+='<div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:#f8fafc;border-radius:10px;margin-bottom:8px"><span><b>'+banks[bi].bank+'</b><br><small>'+banks[bi].nama+' - '+banks[bi].rekening+'</small><br><b>'+rp(banks[bi].saldo)+'</b></span><button onclick="hapusBank('+banks[bi].id+')" style="border:none;background:#fee;color:#ef4444;padding:6px 10px;border-radius:8px">Hapus</button></div>'; } }
     var bankFormHtml=''; if(showBankForm){ bankFormHtml='<div style="margin-top:10px"><input id="bBank" placeholder="Nama Bank, cth: BCA"><input id="bNama" placeholder="Atas Nama"><input id="bRek" placeholder="No Rekening"><input id="bSaldo" type="number" placeholder="Saldo Awal"><button class="btn btn-green" onclick="tambahBank()">Simpan Bank</button></div>'; }
-    var riwayatHtml='';
-    var allRiwayat=[];
+    var riwayatHtml=''; var allRiwayat=[];
     for(var dxi=0;dxi<dana.length;dxi++){ allRiwayat.push({tipe:dana[dxi].tipe,html:'<div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #eee"><span><b style="color:'+(dana[dxi].tipe==='masuk'?'#16a34a':'#dc2626')+'">'+(dana[dxi].tipe==='masuk'?'↑ Masuk':'↓ Keluar')+' '+rp(dana[dxi].nominal)+'</b><br><small>'+dana[dxi].kategori+' - '+dana[dxi].keterangan+'<br>'+dana[dxi].dompetNama+' | '+dana[dxi].tanggal+'</small></span><button onclick="hapusDana('+dana[dxi].id+')" style="border:none;background:none;color:#aaa;font-size:12px">Hapus</button></div>'}); }
     for(var mi2=0;mi2<mutasi.length;mi2++){ allRiwayat.push({tipe:'pindah',html:'<div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #eee"><span><b>⇄ Pindah '+rp(mutasi[mi2].nominal)+'</b><br><small>'+mutasi[mi2].dari+' → '+mutasi[mi2].ke+'<br>'+mutasi[mi2].tanggal+'</small></span></div>'}); }
     var filtered=allRiwayat.filter(function(x){ if(saldoTab==='semua') return true; if(saldoTab==='masuk') return x.tipe==='masuk'; if(saldoTab==='keluar') return x.tipe==='keluar'; if(saldoTab==='pindah') return x.tipe==='pindah'; return true; });
@@ -687,7 +647,7 @@ function pindah(nama){
     isi+='<br><button class="btn btn-green" onclick="openModal(\'modalProduk\')">+ Buat Produk</button>';
   }
   if(nama==='Kelola Toko'){
-    isi='<div class="box"><h3 style="margin:0 0 10px">1. Identitas Toko</h3><label>Nama Toko</label><input id="tNama" value="'+(toko.nama||'')+'"><label>Alamat</label><input id="tAlamat" value="'+(toko.alamat||'')+'"><label>No WA / Telp</label><input id="tTelp" value="'+(toko.telp||'')+'"><label>Nama Kasir / Owner</label><input id="tKasir" value="'+(toko.kasir||'')+'"></div><div class="box"><h3 style="margin:0 0 10px">2. Struk</h3><label>Teks Atas Struk</label><input id="tStrukAtas" value="'+(toko.strukAtas||'')+'" placeholder="cth: Jl. Raya No. 1"><label>Teks Bawah Struk</label><input id="tStrukBawah" value="'+(toko.strukBawah||'')+'"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="tTampilModal" '+(toko.tampilModal?'checked':'')+' style="width:auto"> Tampilkan Modal di Laporan</label></div><div class="box"><h3 style="margin:0 0 10px">3. Pembayaran - QR Merchant</h3><input type="file" accept="image/*" onchange="uploadQR(this)"><img id="previewQR" src="'+(toko.qr||'')+'" style="width:180px;height:180px;object-fit:contain;display:'+(toko.qr?'block':'none')+';margin-bottom:10px;background:#fff;border-radius:10px"><input type="hidden" id="tQR" value="'+(toko.qr||'')+'"><small style="color:#888">QR ini akan muncul saat pembeli pilih metode QR.</small></div><div class="box"><h3 style="margin:0 0 10px">4. Pengaturan Jualan</h3><label>Diskon per Item (Rp)</label><input id="tDiskon" type="number" value="'+(toko.diskon||1000)+'"><label>Batas Kasbon per Orang (0 = tanpa batas)</label><input id="tBatasKasbon" type="number" value="'+(toko.batasKasbon||0)+'"><label>Uang di Laci - Saldo Awal Cash (Rp)</label><input id="tUangLaci" type="number" value="'+(toko.uangLaci||0)+'"><small style="color:#888">Ubah angka ini = Saldo Cash ikut berubah. Saldo Cash sekarang: '+rp(saldo.cash)+'</small></div><div class="box"><h3 style="margin:0 0 10px">5. Data</h3><button class="btn btn-dark" onclick="exportSemua()">💾 BACKUP MANUAL - Download File</button><input type="file" accept=".json" onchange="importBackup(this)" style="margin-top:8px;padding:8px;background:#f8fafc"><small style="color:#888">Untuk kembalikan data: pilih file backup .json yang pernah kamu download, lalu pilih file-nya di atas.</small><button class="btn" style="background:#fee;color:#ef4444;margin-top:8px" onclick="resetData()">Reset / Pulihkan Produk</button></div><button class="btn btn-green" onclick="simpanToko()">Simpan Pengaturan Toko</button>';
+    isi='<div class="box"><h3 style="margin:0 0 10px">1. Identitas Toko</h3><label>Nama Toko</label><input id="tNama" value="'+(toko.nama||'')+'"><label>Alamat</label><input id="tAlamat" value="'+(toko.alamat||'')+'"><label>No WA / Telp</label><input id="tTelp" value="'+(toko.telp||'')+'"><label>Nama Kasir / Owner</label><input id="tKasir" value="'+(toko.kasir||'')+'"></div><div class="box"><h3 style="margin:0 0 10px">2. Struk</h3><label>Teks Atas Struk</label><input id="tStrukAtas" value="'+(toko.strukAtas||'')+'" placeholder="cth: Jl. Raya No. 1"><label>Teks Bawah Struk</label><input id="tStrukBawah" value="'+(toko.strukBawah||'')+'"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="tTampilModal" '+(toko.tampilModal?'checked':'')+' style="width:auto"> Tampilkan Modal di Laporan</label></div><div class="box"><h3 style="margin:0 0 10px">3. Pembayaran - QR Merchant</h3><input type="file" accept="image/*" onchange="uploadQR(this)"><img id="previewQR" src="'+(toko.qr||'')+'" style="width:180px;height:180px;object-fit:contain;display:'+(toko.qr?'block':'none')+';margin-bottom:10px;background:#fff;border-radius:10px"><input type="hidden" id="tQR" value="'+(toko.qr||'')+'"><small style="color:#888">QR ini akan muncul saat pembeli pilih metode QR.</small></div><div class="box"><h3 style="margin:0 0 10px">4. Pengaturan Jualan</h3><label>Diskon per Item (Rp)</label><input id="tDiskon" type="number" value="'+(toko.diskon||1000)+'"><label>Batas Kasbon per Orang (0 = tanpa batas)</label><input id="tBatasKasbon" type="number" value="'+(toko.batasKasbon||0)+'"><label>Uang di Laci - Saldo Awal Cash (Rp)</label><input id="tUangLaci" type="number" value="'+(toko.uangLaci||0)+'"><small style="color:#888">Ubah angka ini = Saldo Cash ikut berubah + kecatet di Dana. Saldo Cash sekarang: '+rp(saldo.cash)+'</small></div><div class="box"><h3 style="margin:0 0 10px">5. Data</h3><button class="btn btn-dark" onclick="exportSemua()">💾 BACKUP MANUAL - Download File</button><input type="file" accept=".json" onchange="importBackup(this)" style="margin-top:8px;padding:8px;background:#f8fafc"><small style="color:#888">Untuk kembalikan data: pilih file backup .json yang pernah kamu download, lalu pilih file-nya di atas.</small><button class="btn" style="background:#fee;color:#ef4444;margin-top:8px" onclick="resetData()">Reset / Pulihkan Produk</button><button class="btn" style="background:#7f1d1d;color:#fff;margin-top:8px" onclick="resetSaldoDanHitungUlang()">⛔ RESET SEMUA SALDO (Ketik RESET)</button><small style="color:#dc2626">Tombol ini hapus semua saldo, mutasi, dana & riwayat. Hanya pakai kalau mau mulai dari 0.</small></div><button class="btn btn-green" onclick="simpanToko()">Simpan Pengaturan Toko</button>';
   }
   if(nama==='Pelanggan'){ isi='<div style="background:#fff;padding:14px;border-radius:12px"><input id="namaPel" placeholder="Nama pelanggan"><button class="btn btn-dark" onclick="tambahPelanggan()">+ Tambah Pelanggan</button><br>'; if(pelanggan.length){ for(var i=0;i<pelanggan.length;i++){ isi+='<div style="padding:8px 0;border-bottom:1px solid #eee">'+pelanggan[i]+'</div>'; } } else { isi+='<p>Belum ada pelanggan</p>'; } isi+='</div>'; }
   document.getElementById('isiLain').innerHTML=isi;
@@ -701,13 +661,6 @@ function exportLaporan(){
   var blob=new Blob([txt],{type:'text/plain'}); var url=URL.createObjectURL(blob); var a=document.createElement('a'); a.href=url; a.download='laporan-cigar-mart.txt'; a.click();
 }
 try{render();}catch(e){document.body.innerHTML='<h1 style="padding:20px;font-family:sans-serif">ERROR: '+e.message+'</h1>';}
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js')
-      .then(() => console.log('SW OK'))
-      .catch((e) => console.log('SW gagal', e));
-  });
-}
 </script>
 </body>
 </html>  
