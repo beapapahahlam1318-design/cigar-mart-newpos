@@ -50,6 +50,11 @@ function cleanRecord(record) {
   if (copy && typeof copy === "object") {
     if (Object.prototype.hasOwnProperty.call(copy, "foto")) delete copy.foto;
     if (Object.prototype.hasOwnProperty.call(copy, "qr")) delete copy.qr;
+    if (copy.value && typeof copy.value === "object" &&
+        Object.prototype.hasOwnProperty.call(copy.value, "qr")) {
+      copy.value = {...copy.value};
+      delete copy.value.qr;
+    }
   }
   return copy;
 }
@@ -60,6 +65,13 @@ function localSnapshot() {
 function applyRemote(data) {
   const p = window.CigarPOS;
   if (!p || !data) return;
+  const local = p.getState();
+  const localPhotos = new Map((local.produk || []).map(item => [String(item.id), item.foto || ""]));
+  data.produk = (data.produk || []).map(item => ({
+    ...item,
+    foto: item.foto || localPhotos.get(String(item.id)) || ""
+  }));
+  if (data.toko && local.toko && local.toko.qr) data.toko.qr = local.toko.qr;
   p.applyState(data);
 }
 function rootPath(uid) {
