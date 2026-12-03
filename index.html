@@ -445,7 +445,7 @@ function buatHTMLKasbon(list){
     var statusTxt=adaBelum?'Belum Lunas':'Lunas';
     var itemsHtml='';
     g.transaksi.forEach(function(t){
-      var tgl=new Date(t.tanggal).toLocaleString('id-ID');
+      var tgl=t.tanggal||t.waktu||t.tgl||''; if(tgl && !isNaN(new Date(tgl))){tgl=new Date(tgl).toLocaleString('id-ID');}
       var itemTxt=(t.items||[]).map(function(j){return j.nama+' x'+j.qty+' - '+rp(j.harga*j.qty);}).join('<br>');
       itemsHtml+='<div style="margin-top:10px"><b>'+tgl+'</b><br>'+itemTxt+'</div>';
     });
