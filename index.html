@@ -187,7 +187,6 @@ if(!saldoSudahAda){ saldo.cash=Number(toko.uangLaci||0); saldo.qr=0; }
 let banks=[]; try{ banks=JSON.parse(localStorage.getItem('cigar_bank')||'[]')||[]; }catch(e){ banks=[]; }
 let mutasi=[]; try{ mutasi=JSON.parse(localStorage.getItem('cigar_mutasi')||'[]')||[]; }catch(e){ mutasi=[]; }
 let dana=[]; try{ dana=JSON.parse(localStorage.getItem('cigar_dana')||'[]')||[]; }catch(e){ dana=[]; }
-// FIX 1: Reset saldo dipindah ke Kelola Toko + harus ketik RESET
 function resetSaldoDanHitungUlang(){
   var cek=prompt('BAHAYA! Ini akan hapus SEMUA saldo, mutasi, dana & riwayat jadi 0.\n\nKetik RESET untuk lanjut:');
   if(!cek || cek.trim().toUpperCase()!=='RESET') return alert('Dibatalkan. Ketik RESET dengan benar kalau mau reset.');
@@ -219,6 +218,7 @@ function resetTanggal(){ tanggalPilihan=null; localStorage.removeItem('cigar_tan
 function save(){ try{ localStorage.setItem('cigar_produk',JSON.stringify(produk)); localStorage.setItem('cigar_riwayat',JSON.stringify(riwayat)); }catch(e){ alert('Penyimpanan penuh!'); } }
 function saveToko(){ localStorage.setItem('cigar_toko',JSON.stringify(toko)); }
 function saveSaldo(){ localStorage.setItem('cigar_saldo',JSON.stringify(saldo)); localStorage.setItem('cigar_bank',JSON.stringify(banks)); localStorage.setItem('cigar_mutasi',JSON.stringify(mutasi)); localStorage.setItem('cigar_dana',JSON.stringify(dana)); }
+function saveData(){ save(); saveSaldo(); }
 function resetData(){ if(confirm('Pulihkan produk contoh? Riwayat tidak dihapus.')){ produk=getProdukDefault(); save(); render(); pindah('Kasir'); } }
 function toggleDrawer(o){ document.getElementById('drawer').classList.toggle('open',o); }
 function openModal(id){ document.getElementById(id).classList.add('open'); }
@@ -392,7 +392,6 @@ function bayarSebagianKasbon(id){
   save(); saveSaldo(); pindah('Kasbon'); render();
   alert('Berhasil! Dibayar '+rp(nominal)+' via '+cara2+'. Sisa kasbon '+r.nama+': '+rp(r.sisa));
 }
-// FIX 2: Hapus riwayat kasbon sekarang ngembaliin saldo ke dompet yang bener
 function hapusRiwayat(id){
   id=Number(id);
   var r=null; for(var i=0;i<riwayat.length;i++) if(riwayat[i].id===id) r=riwayat[i];
@@ -419,8 +418,7 @@ function buatHTMLRiwayat(list){
     var warna=(isKasbon&&r.status!=='Lunas')?'background:#fef3c7;color:#92400e':(r.metode==='QR'?'background:#dbeafe;color:#1e40af':'background:#dcfce7;color:#166534');
     var itemsHtml=''; if(r.items){ for(var j=0;j<r.items.length;j++){ itemsHtml+='<div style="display:flex;justify-content:space-between;padding:3px 0"><span>'+r.items[j].nama+' x'+r.items[j].qty+'</span><b>'+rp(r.items[j].subtotal||r.items[j].harga*r.items[j].qty)+'</b></div>'; } } else { itemsHtml=(r.jmlItem||0)+' item'; }
     var infoBayar=''; if(isKasbon){ infoBayar='<div style="display:flex;justify-content:space-between;margin-top:8px;font-size:13px"><span>Sudah dibayar</span><b>'+rp(dibayar)+'</b></div><div style="display:flex;justify-content:space-between;font-size:13px"><span>Sisa kasbon</span><b style="color:#dc2626">'+rp(sisa)+'</b></div>'; }
-var btnKasbon='';    
-    out+='<div class="riwayat-card"><div style="display:flex;justify-content:space-between"><b>'+r.nama+'</b><span style="font-size:11px;padding:4px 8px;border-radius:20px;font-weight:700;'+warna+'">'+r.metode+' - '+(r.status||'Lunas')+'</span></div><small style="color:#888">'+r.tanggal+'</small><div style="margin-top:10px;background:#f8fafc;padding:10px;border-radius:10px;font-size:13px">'+itemsHtml+'</div><div style="display:flex;justify-content:space-between;margin-top:8px"><span>Total</span><b>'+rp(r.total)+'</b></div>'+infoBayar+btnKasbon+'<div style="display:flex;gap:10px;margin-top:8px"><button onclick="lihatStrukLama('+r.id+')" style="border:none;background:none;color:#5b21b6;font-size:12px;cursor:pointer">Lihat Struk / Share WA</button><button onclick="hapusRiwayat('+r.id+')" style="border:none;background:none;color:#aaa;font-size:12px;cursor:pointer">Hapus</button></div></div>';
+    out+='<div class="riwayat-card"><div style="display:flex;justify-content:space-between"><b>'+r.nama+'</b><span style="font-size:11px;padding:4px 8px;border-radius:20px;font-weight:700;'+warna+'">'+r.metode+' - '+(r.status||'Lunas')+'</span></div><small style="color:#888">'+r.tanggal+'</small><div style="margin-top:10px;background:#f8fafc;padding:10px;border-radius:10px;font-size:13px">'+itemsHtml+'</div><div style="display:flex;justify-content:space-between;margin-top:8px"><span>Total</span><b>'+rp(r.total)+'</b></div>'+infoBayar+'<div style="display:flex;gap:10px;margin-top:8px"><button onclick="lihatStrukLama('+r.id+')" style="border:none;background:none;color:#5b21b6;font-size:12px;cursor:pointer">Lihat Struk / Share WA</button><button onclick="hapusRiwayat('+r.id+')" style="border:none;background:none;color:#aaa;font-size:12px;cursor:pointer">Hapus</button></div></div>';
   }
   return out;
 }
@@ -430,34 +428,35 @@ function buatHTMLKasbon(list){
   var gabung={}; var order=[];
   list.forEach(function(t){
     var key=(t.namaKasbon||t.nama||t.pelanggan||'Tanpa Nama').trim();
-    if(!gabung[keyrn]){gabung[keyrn]={nama:key,transaksi:[],order:order.push(keyrn)};}
+    var keyrn=key.toLowerCase();
+    if(!gabung[keyrn]){ gabung[keyrn]={nama:key,transaksi:[]}; order.push(keyrn); }
     gabung[keyrn].transaksi.push(t);
   });
   var out='<input id="cariKasbon" placeholder="🔍 Cari Nama... contoh: Ali" oninput="cariKasbon(this.value)">';
   out+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button onclick="setFilterKasbon(\'semua\')">Semua</button><button onclick="setFilterKasbon(\'belum\')">Belum Lunas</button><button onclick="setFilterKasbon(\'lunas\')">Lunas</button></div>';
   if(order.length===0) return out+'<p style="text-align:center;color:#888">Belum ada kasbon</p>';
-  order.forEach(function(key){
-    var g=gabung[key];
+  order.forEach(function(keyrn){
+    var g=gabung[keyrn];
     var totalKasbon=0,totalDibayar=0;
-    g.transaksi.forEach(function(t){ totalKasbon+=(t.total||0); totalDibayar+=(t.dibayar||0); });
+    g.transaksi.forEach(function(t){ totalKasbon+=(t.total||0); totalDibayar+=getDibayar(t); });
     var totalSisa=totalKasbon-totalDibayar;
     var adaBelum=g.transaksi.some(function(t){return t.status!=='Lunas';});
     var statusTxt=adaBelum?'Belum Lunas':'Lunas';
     var itemsHtml='';
     g.transaksi.forEach(function(t){
-      var tgl=t.tanggal||t.waktu||t.tgl||''; if(tgl && !isNaN(new Date(tgl))){tgl=new Date(tgl).toLocaleString('id-ID');}
+      var tgl=t.tanggal||t.waktu||t.tgl||'';
       var itemTxt=(t.items||[]).map(function(j){return j.nama+' x'+j.qty+' - '+rp(j.harga*j.qty);}).join('<br>');
       itemsHtml+='<div style="margin-top:10px"><b>'+tgl+'</b><br>'+itemTxt+'</div>';
     });
     var btnKasbon='';
     if(adaBelum){
       btnKasbon='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">'
-      +'<button onclick="tagihSemuaKasbon(\''+key+'\')" style="background:#22c55e;color:#fff;padding:10px;border:0;border-radius:10px">💬 Tagih WA</button>'
-      +'<button onclick="bayarSebagianSemuaKasbon(\''+key+'\')" style="background:#fef9c3;padding:10px;border:0;border-radius:10px">➗ Sebagian</button>'
-      +'<button onclick="lunasSemuaKasbon(\''+key+'\',\'Cash\')" style="background:#16a34a;color:#fff;padding:10px;border:0;border-radius:10px">💵 Lunas Cash</button>'
-      +'<button onclick="lunasSemuaKasbon(\''+key+'\',\'QR\')" style="background:#1e293b;color:#fff;padding:10px;border:0;border-radius:10px">📱 Lunas QR</button></div>';
+      +'<button onclick="tagihSemuaKasbon(\''+keyrn+'\')" style="background:#22c55e;color:#fff;padding:10px;border:0;border-radius:10px">💬 Tagih WA</button>'
+      +'<button onclick="bayarSebagianSemuaKasbon(\''+keyrn+'\')" style="background:#fef9c3;padding:10px;border:0;border-radius:10px">➗ Sebagian</button>'
+      +'<button onclick="lunasSemuaKasbon(\''+keyrn+'\',\'Cash\')" style="background:#16a34a;color:#fff;padding:10px;border:0;border-radius:10px">💵 Lunas Cash</button>'
+      +'<button onclick="lunasSemuaKasbon(\''+keyrn+'\',\'QR\')" style="background:#1e293b;color:#fff;padding:10px;border:0;border-radius:10px">📱 Lunas QR</button></div>';
     }
-    out+='<div class="kartu-kasbon-gabung" style="background:#fff;padding:14px;border-radius:14px;margin-top:12px">'
+    out+='<div class="kartu-kasbon-gabung" data-nama="'+keyrn+'" style="background:#fff;padding:14px;border-radius:14px;margin-top:12px">'
     +'<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">'+g.nama.toUpperCase()+'</b><span>'+statusTxt+'</span></div>'
     +'<small>'+g.transaksi.length+' transaksi</small>'
     +itemsHtml
@@ -466,26 +465,31 @@ function buatHTMLKasbon(list){
     +'<div style="display:flex;justify-content:space-between"><span>Terbayar</span><b>'+rp(totalDibayar)+'</b></div>'
     +'<div style="display:flex;justify-content:space-between"><span>Sisa</span><b style="color:red">'+rp(totalSisa)+'</b></div></div>'
     +btnKasbon
-    +'<div style="display:flex;gap:10px;margin-top:8px"><button onclick="lihatStrukKasbon(\''+key+'\')">🧾 Struk</button></div>'
     +'</div>';
   });
   return out;
 }
-function lunasSemuaKasbon(key,metode){
-  riwayat.filter(function(r){return r.isKasbon && (r.namaKasbon||r.nama||r.pelanggan||'Tanpa Nama').trim().toLowerCase()===key;}).forEach(function(r){
-    var sisa=(r.total||0)-(r.dibayar||0);
-    if(sisa>0){ r.dibayar=r.total; r.status='Lunas'; if(metode==='Cash'){saldo.cash+=sisa;} else {saldo.qr+=sisa;} }
-  }); saveData(); render();
+function isKasbonOrang(r,keyrn){
+  var nama=(r.namaKasbon||r.nama||r.pelanggan||'Tanpa Nama').trim().toLowerCase();
+  return (r.metode||'').indexOf('Kasbon')>=0 && nama===keyrn;
 }
-function bayarSebagianSemuaKasbon(key){
-  var j=prompt('Bayar sebagian berapa?'); if(!j) return; j=parseInt(j.replace(/\D/g,'')); if(!j) return;
-  var list=riwayat.filter(function(r){return r.isKasbon && (r.namaKasbon||r.nama||r.pelanggan||'Tanpa Nama').trim().toLowerCase()===key && r.status!=='Lunas';});
-  for(var i=0;i<list.length;i++){ if(j<=0) break; var r=list[i]; var sisa=(r.total||0)-(r.dibayar||0); var bayar=Math.min(sisa,j); r.dibayar=(r.dibayar||0)+bayar; if(r.dibayar>=r.total) r.status='Lunas'; j-=bayar; }
-  saveData(); render();
+function lunasSemuaKasbon(keyrn,metode){
+  var list=riwayat.filter(function(r){return isKasbonOrang(r,keyrn) && r.status!=='Lunas';});
+  list.forEach(function(r){
+    var sisa=getSisa(r);
+    if(sisa>0){ if(metode==='Cash'){saldo.cash+=sisa;} else {saldo.qr+=sisa;} r.dibayar=r.total; r.sisa=0; r.status='Lunas'; }
+  });
+  saveData(); render(); pindah('Kasbon');
 }
-function tagihSemuaKasbon(key){
-  var list=riwayat.filter(function(r){return r.isKasbon && (r.namaKasbon||r.nama||r.pelanggan||'Tanpa Nama').trim().toLowerCase()===key;});
-  var sisa=list.reduce(function(s,r){return s+((r.total||0)-(r.dibayar||0));},0);
+function bayarSebagianSemuaKasbon(keyrn){
+  var j=prompt('Bayar sebagian berapa?'); if(!j) return; j=parseInt(String(j).replace(/\D/g,'')); if(!j) return;
+  var list=riwayat.filter(function(r){return isKasbonOrang(r,keyrn) && r.status!=='Lunas';});
+  for(var i=0;i<list.length;i++){ if(j<=0) break; var r=list[i]; var sisa=getSisa(r); var bayar=Math.min(sisa,j); r.dibayar=getDibayar(r)+bayar; if(r.dibayar>=r.total) r.status='Lunas'; j-=bayar; }
+  saveData(); render(); pindah('Kasbon');
+}
+function tagihSemuaKasbon(keyrn){
+  var list=riwayat.filter(function(r){return isKasbonOrang(r,keyrn);});
+  var sisa=list.reduce(function(s,r){return s+getSisa(r);},0);
   var nama=list.length?(list[0].namaKasbon||list[0].nama||list[0].pelanggan):'';
   window.open('https://wa.me/?text='+encodeURIComponent('Halo '+nama+', total kasbon kamu '+rp(sisa)+'. Mohon segera dilunasi ya, terima kasih!'),'_blank');
 }
@@ -495,8 +499,7 @@ function cariKasbon(keyword){
     var nama=el.getAttribute('data-nama')||'';
     el.style.display = (!cari || nama.indexOf(cari)>=0) ? '' : 'none';
   });
-}
-// FIX 3: Uang Laci sekarang kecatet di Dana, jadi gak ada saldo siluman
+}  
 function simpanToko(){
   toko.nama=document.getElementById('tNama').value||'Cigar Mart';
   toko.alamat=document.getElementById('tAlamat').value||'';
