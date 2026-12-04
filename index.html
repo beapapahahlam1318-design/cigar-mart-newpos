@@ -77,7 +77,7 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #ddd;ma
     <div class="menu-item" onclick="pindah('Saldo & Bank')"><span>💰</span> Saldo & Bank</div>
     <div class="menu-item" onclick="pindah('Kelola Produk')"><span>⚙️</span> Kelola Produk</div>
     <div class="menu-item" onclick="pindah('Kelola Toko')"><span>🏪</span> Kelola Toko</div>
-    <div class="menu-item" onclick="pindah('Pelanggan')"><span>👥</span> Pelanggan</div>
+    <div class="menu-item" onclick="pindah('Stock & Restock')"><span>📦</span> Stock & Restock</div>
   </div>
   <button onclick="resetData()" style="margin-top:20px;width:100%;padding:10px;border-radius:10px;border:1px solid #fca5a5;background:#fef2f2;color:#dc2626;font-weight:700">Reset / Pulihkan Produk</button>
   <div style="text-align:center;margin-top:24px;padding-top:14px;border-top:1px solid #f1f1f1"><small style="color:#888;line-height:1.5">2026@Cigar Mart - Bagja Eka Aprianto<br><b style="color:#5b21b6">© 2026 Cigar Mart</b></small></div>
@@ -187,6 +187,8 @@ for(var i=0;i<produk.length;i++){ if(produk[i].tampil===undefined) produk[i].tam
 let cart=[];
 let riwayat=[]; try{ riwayat=JSON.parse(localStorage.getItem('cigar_riwayat')||'[]')||[]; }catch(e){ riwayat=[]; }
 let pelanggan=[]; try{ pelanggan=JSON.parse(localStorage.getItem('cigar_pelanggan')||'[]')||[]; }catch(e){ pelanggan=[]; }
+let restock=[]; try{ restock=JSON.parse(localStorage.getItem('cigar_restock')||'[]')||[]; }catch(e){ restock=[]; }
+function saveRestock(){ localStorage.setItem('cigar_restock',JSON.stringify(restock)); }
 let toko={nama:'Cigar Mart',alamat:'',telp:'',kasir:'Owner',strukAtas:'',strukBawah:'Terima kasih sudah belanja di Cigar Mart!',tampilModal:false,diskon:1000,batasKasbon:0,qr:'',uangLaci:0};
 try{ let t=JSON.parse(localStorage.getItem('cigar_toko')||'null'); if(t) toko=Object.assign(toko,t); }catch(e){}
 let saldo={cash:0,qr:0}; let saldoSudahAda=false;
@@ -651,14 +653,15 @@ function importBackup(input){
       if(data.banks) banks = data.banks;
       if(data.mutasi) mutasi = data.mutasi;
       if(data.dana) dana = data.dana;
-      save(); saveToko(); saveSaldo();
+      if(data.restock) restock = data.restock;
+      save(); saveToko(); saveSaldo(); saveRestock();
       alert('Backup berhasil dikembalikan!'); location.reload();
     }catch(err){ alert('File backup rusak / bukan file backup Cigar Mart'); }
   };
   reader.readAsText(f);
 }
 function exportSemua(){
-  var data={toko:toko,produk:produk,riwayat:riwayat,saldo:saldo,banks:banks,mutasi:mutasi,dana:dana,tanggal:new Date().toLocaleString('id-ID')};
+  var data={toko:toko,produk:produk,riwayat:riwayat,saldo:saldo,banks:banks,mutasi:mutasi,dana:dana,restock:restock,tanggal:new Date().toLocaleString('id-ID')};
   var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}); var url=URL.createObjectURL(blob); var a=document.createElement('a'); a.href=url; a.download='backup-cigar-mart.json'; a.click();
 }
 function exportRiwayatExcel(){
@@ -737,14 +740,78 @@ function pindah(nama){
   if(nama==='Kelola Toko'){
     isi='<div class="box"><h3 style="margin:0 0 10px">1. Identitas Toko</h3><label>Nama Toko</label><input id="tNama" value="'+(toko.nama||'')+'"><label>Alamat</label><input id="tAlamat" value="'+(toko.alamat||'')+'"><label>No WA / Telp</label><input id="tTelp" value="'+(toko.telp||'')+'"><label>Nama Kasir / Owner</label><input id="tKasir" value="'+(toko.kasir||'')+'"></div><div class="box"><h3 style="margin:0 0 10px">2. Struk</h3><label>Teks Atas Struk</label><input id="tStrukAtas" value="'+(toko.strukAtas||'')+'" placeholder="cth: Jl. Raya No. 1"><label>Teks Bawah Struk</label><input id="tStrukBawah" value="'+(toko.strukBawah||'')+'"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="tTampilModal" '+(toko.tampilModal?'checked':'')+' style="width:auto"> Tampilkan Modal di Laporan</label></div><div class="box"><h3 style="margin:0 0 10px">3. Pembayaran - QR Merchant</h3><input type="file" accept="image/*" onchange="uploadQR(this)"><img id="previewQR" src="'+(toko.qr||'')+'" style="width:180px;height:180px;object-fit:contain;display:'+(toko.qr?'block':'none')+';margin-bottom:10px;background:#fff;border-radius:10px"><input type="hidden" id="tQR" value="'+(toko.qr||'')+'"><small style="color:#888">QR ini akan muncul saat pembeli pilih metode QR.</small></div><div class="box"><h3 style="margin:0 0 10px">4. Pengaturan Jualan</h3><label>Diskon per Item (Rp)</label><input id="tDiskon" type="number" value="'+(toko.diskon||1000)+'"><label>Batas Kasbon per Orang (0 = tanpa batas)</label><input id="tBatasKasbon" type="number" value="'+(toko.batasKasbon||0)+'"><label>Uang di Laci - Saldo Awal Cash (Rp)</label><input id="tUangLaci" type="number" value="'+(toko.uangLaci||0)+'"><small style="color:#888">Ubah angka ini = Saldo Cash ikut berubah + kecatet di Dana. Saldo Cash sekarang: '+rp(saldo.cash)+'</small></div><div class="box"><h3 style="margin:0 0 10px">5. Data</h3><button class="btn btn-dark" onclick="exportSemua()">💾 BACKUP MANUAL - Download File</button><input type="file" accept=".json" onchange="importBackup(this)" style="margin-top:8px;padding:8px;background:#f8fafc"><small style="color:#888">Untuk kembalikan data: pilih file backup .json yang pernah kamu download, lalu pilih file-nya di atas.</small><button class="btn" style="background:#fee;color:#ef4444;margin-top:8px" onclick="resetData()">Reset / Pulihkan Produk</button><button class="btn" style="background:#7f1d1d;color:#fff;margin-top:8px" onclick="resetSaldoDanHitungUlang()">⛔ RESET SEMUA SALDO (Ketik RESET)</button><small style="color:#dc2626">Tombol ini hapus semua saldo, mutasi, dana & riwayat. Hanya pakai kalau mau mulai dari 0.</small></div><button class="btn btn-green" onclick="simpanToko()">Simpan Pengaturan Toko</button>';
   }
-  if(nama==='Pelanggan'){ isi='<div style="background:#fff;padding:14px;border-radius:12px"><input id="namaPel" placeholder="Nama pelanggan"><button class="btn btn-dark" onclick="tambahPelanggan()">+ Tambah Pelanggan</button><br>'; if(pelanggan.length){ for(var i=0;i<pelanggan.length;i++){ isi+='<div style="padding:8px 0;border-bottom:1px solid #eee">'+pelanggan[i]+'</div>'; } } else { isi+='<p>Belum ada pelanggan</p>'; } isi+='</div>'; }
+  if(nama==='Stock & Restock'){
+    var optProd=''; for(var pi=0;pi<produk.length;pi++){ optProd+='<option value="'+produk[pi].id+'">'+produk[pi].nama+' - Stok '+produk[pi].stok+' - Modal '+rp(produk[pi].modal||0)+'</option>'; }
+    var wl2=walletList(); var optDom=''; for(var oi2=0;oi2<wl2.length;oi2++){ optDom+='<option value="'+wl2[oi2].id+'">'+wl2[oi2].nama+' - '+rp(wl2[oi2].saldo)+'</option>'; }
+    var totItemR=0, totHargaR=0; for(var ri=0;ri<restock.length;ri++){ totItemR+=Number(restock[ri].qty||0); totHargaR+=Number(restock[ri].total||0); }
+    var tglR=new Date(); var tglRStr=tglR.getFullYear()+'-'+String(tglR.getMonth()+1).padStart(2,'0')+'-'+String(tglR.getDate()).padStart(2,'0');
+    isi='<div class="box"><h3 style="margin:0 0 6px">📦 Restock - Beli Stok Baru</h3><p style="font-size:12px;color:#888;margin:0 0 10px">Beli stok -> Stok nambah, Saldo kepotong, kecatet di Dana Keluar.</p><label>Tanggal Beli</label><input type="date" id="rTanggal" value="'+tglRStr+'"><label>Item yang Dibeli</label><select id="rProduk" onchange="isiHargaModalRestock()">'+optProd+'<option value="baru">+ Produk Baru...</option></select><div id="wrapProdukBaru" style="display:none"><input id="rNamaBaru" placeholder="Nama produk baru, cth: SURYA 16"><input id="rKatBaru" placeholder="Kategori: Rokok / Minuman / Makanan"><input id="rHargaJualBaru" type="number" placeholder="Harga Jual Baru"></div><label>Jumlah Dibeli (pcs / bungkus)</label><input id="rQty" type="number" value="1" min="1" oninput="hitungTotalRestock()"><label>Harga Beli / Item (Modal)</label><input id="rHargaBeli" type="number" placeholder="cth: 22000" oninput="hitungTotalRestock()"><div style="display:flex;justify-content:space-between;padding:10px;background:#fef3c7;border-radius:10px;margin-bottom:10px"><span>Total Item</span><b id="rTotalItem">1 item</b></div><div style="display:flex;justify-content:space-between;padding:10px;background:#ede9fe;border-radius:10px;margin-bottom:10px"><span>Total Harga Beli</span><b id="rTotalHarga">Rp 0</b></div><label>Bayar Dari Dompet</label><select id="rDompet">'+optDom+'</select><label>Catatan / Supplier (opsional)</label><input id="rKet" placeholder="cth: Beli di Agen Surya"><button class="btn btn-green" onclick="simpanRestock()">💾 SIMPAN RESTOCK</button></div>';
+    isi+='<div class="box"><b>📋 Riwayat Pembelanjaan Stok</b><br><small style="color:#888">Total: '+totItemR+' item • Total Belanja: '+rp(totHargaR)+'</small>';
+    if(!restock.length){ isi+='<p style="color:#888">Belum ada restock. Belanja pertama Aa catet di atas ya.</p>'; } else {
+      for(var rj=0;rj<restock.length;rj++){ var rr=restock[rj]; isi+='<div style="padding:10px 0;border-bottom:1px solid #eee"><div style="display:flex;justify-content:space-between"><b>'+rr.nama+'</b><b>'+rp(rr.total)+'</b></div><small style="color:#888">'+(rr.tanggalSaja||rr.tanggal||'')+' • '+rr.qty+' item x '+rp(rr.hargaBeli)+' • Dari: '+rr.dompetNama+(rr.ket?' • '+rr.ket:'')+'</small><div style="margin-top:6px"><button onclick="hapusRestock('+rr.id+')" style="border:none;background:#fee;color:#ef4444;padding:6px 10px;border-radius:8px;font-size:12px">🗑️ Hapus (Stok & Saldo Balik)</button></div></div>'; }
+    }
+    isi+='</div>';
+  }
   document.getElementById('isiLain').innerHTML=isi;
+}
+function isiHargaModalRestock(){
+  var v=document.getElementById('rProduk').value;
+  document.getElementById('wrapProdukBaru').style.display=(v==='baru'?'block':'none');
+  if(v!=='baru'){ var p=findProduk(Number(v)); if(p) document.getElementById('rHargaBeli').value=p.modal||''; }
+  hitungTotalRestock();
+}
+function hitungTotalRestock(){
+  var q=Number(document.getElementById('rQty').value||0);
+  var h=Number(document.getElementById('rHargaBeli').value||0);
+  document.getElementById('rTotalItem').innerText=q+' item';
+  document.getElementById('rTotalHarga').innerText=rp(q*h);
+}
+function simpanRestock(){
+  var tgl=document.getElementById('rTanggal').value; if(!tgl) return alert('Pilih tanggal dulu');
+  var prodVal=document.getElementById('rProduk').value;
+  var qty=Number(document.getElementById('rQty').value||0);
+  var hargaBeli=Number(document.getElementById('rHargaBeli').value||0);
+  var dompet=document.getElementById('rDompet').value;
+  var ket=document.getElementById('rKet').value.trim();
+  if(!qty||qty<=0) return alert('Isi jumlah dulu');
+  if(!hargaBeli||hargaBeli<=0) return alert('Isi harga beli dulu');
+  var total=qty*hargaBeli;
+  if(walletSaldo(dompet)<total) return alert('Saldo '+walletNama(dompet)+' tidak cukup! Saldo: '+rp(walletSaldo(dompet)));
+  var namaProd='', katProd='Rokok', hargaJualBaru=0, produkId=null;
+  if(prodVal==='baru'){
+    namaProd=document.getElementById('rNamaBaru').value.trim();
+    if(!namaProd) return alert('Isi nama produk baru dulu');
+    katProd=document.getElementById('rKatBaru').value.trim()||'Rokok';
+    hargaJualBaru=Number(document.getElementById('rHargaJualBaru').value||hargaBeli);
+    var baru={id:Date.now(),nama:namaProd,harga:hargaJualBaru,modal:hargaBeli,stok:qty,kat:katProd,foto:'',tampil:true};
+    produk.push(baru); produkId=baru.id; namaProd=baru.nama;
+  } else {
+    var pp=findProduk(Number(prodVal)); if(!pp) return alert('Produk tidak ketemu');
+    namaProd=pp.nama; katProd=pp.kat||'Rokok'; produkId=pp.id;
+    pp.stok=(pp.stok||0)+qty; pp.modal=hargaBeli;
+  }
+  walletKurang(dompet,total);
+  var tglObj=new Date(tgl+'T12:00:00');
+  restock.unshift({id:Date.now(),produkId:produkId,nama:namaProd,qty:qty,hargaBeli:hargaBeli,total:total,dompet:dompet,dompetNama:walletNama(dompet),ket:ket,tanggal:tglObj.toLocaleString('id-ID'),tanggalSaja:tglObj.toLocaleDateString('id-ID')});
+  dana.unshift({id:Date.now()+1,tipe:'keluar',dompet:dompet,dompetNama:walletNama(dompet),kategori:'Beli Stok',keterangan:'Restock: '+namaProd+' x'+qty+' - '+(ket||''),nominal:total,tanggal:tglObj.toLocaleString('id-ID'),tanggalSaja:tglObj.toLocaleDateString('id-ID')});
+  save(); saveSaldo(); saveRestock(); render(); pindah('Stock & Restock');
+  alert('Berhasil restock! '+namaProd+' +'+qty+' • Total '+rp(total)+' • Saldo '+walletNama(dompet)+' kepotong');
+}
+function hapusRestock(id){
+  var r=null; for(var i=0;i<restock.length;i++) if(restock[i].id===id) r=restock[i]; if(!r) return;
+  if(!confirm('Hapus restock '+r.nama+' x'+r.qty+'? Stok akan dikurangi & saldo balik.')) return;
+  var pp=findProduk(r.produkId); if(pp) pp.stok=Math.max(0,(pp.stok||0)-r.qty);
+  walletTambah(r.dompet,r.total);
+  dana=dana.filter(function(d){ return !(d.keterangan && d.keterangan.indexOf('Restock: '+r.nama+' x'+r.qty)>=0 && d.nominal===r.total); });
+  restock=restock.filter(function(x){ return x.id!==id; });
+  save(); saveSaldo(); saveRestock(); render(); pindah('Stock & Restock');
 }
 function tambahPelanggan(){ var n=document.getElementById('namaPel').value; if(!n) return; pelanggan.push(n); localStorage.setItem('cigar_pelanggan',JSON.stringify(pelanggan)); pindah('Pelanggan'); }
 function exportLaporan(){
   var txt=(toko.strukAtas||'')+'\nLAPORAN '+(toko.nama||'Cigar Mart')+'\n'+(toko.alamat||'')+'\nFilter: '+laporanFilter+'\n\n';
   for(var i=0;i<riwayat.length;i++){ var r=riwayat[i]; if(!isInLaporanRange(r.tanggalSaja||'')) continue; var itemsTxt=''; if(r.items){ for(var j=0;j<r.items.length;j++){ itemsTxt+=r.items[j].nama+' x'+r.items[j].qty+', '; } } txt+=r.tanggal+' | '+r.nama+' | '+r.metode+' | '+(r.status||'')+' | Total '+rp(r.total)+' | Dibayar '+rp(getDibayar(r))+' | Sisa '+rp(getSisa(r))+'\n  Items: '+itemsTxt+'\n\n'; }
   txt+='\n--- DANA ---\n'; for(var di2=0;di2<dana.length;di2++){ if(!isInLaporanRange(dana[di2].tanggalSaja)) continue; txt+=dana[di2].tanggal+' | '+dana[di2].tipe+' | '+dana[di2].kategori+' | '+dana[di2].keterangan+' | '+rp(dana[di2].nominal)+' | '+dana[di2].dompetNama+'\n'; }
+  txt+='\n--- RESTOCK ---\n'; for(var rs=0;rs<restock.length;rs++){ txt+=restock[rs].tanggal+' | '+restock[rs].nama+' x'+restock[rs].qty+' | '+rp(restock[rs].total)+' | '+restock[rs].dompetNama+'\n'; }
   txt+='\nSaldo: Cash '+rp(saldo.cash)+' | QR '+rp(saldo.qr)+' | Total '+rp(totalSemuaSaldo())+'\n'+(toko.strukBawah||'');
   var blob=new Blob([txt],{type:'text/plain'}); var url=URL.createObjectURL(blob); var a=document.createElement('a'); a.href=url; a.download='laporan-cigar-mart.txt'; a.click();
 }
