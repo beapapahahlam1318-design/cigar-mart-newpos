@@ -340,7 +340,13 @@ function render(){
   var kasbonBelum=0; for(var r=0;r<riwayat.length;r++){ if(riwayat[r].metode.indexOf('Kasbon')>=0&&riwayat[r].status!=='Lunas') kasbonBelum++; }
   document.getElementById('badgeKasbon').innerText=kasbonBelum;
 }
-function addCart(id){ var found=null; for(var i=0;i<cart.length;i++){ if(cart[i].id===id) found=cart[i]; } if(found) found.qty++; else cart.push({id:id,qty:1}); render(); }
+function addCart(id){ var found=null; for(var i=0;i<cart.length;i++){ if(cart[i].id===id) found=cart[i]; } if(found) found.qty++; else cart.push({id:id,qty:1,sumber:'toko',resellerId:0}); render(); }
+function setSumberCart(idx,val){
+  var it=cart[idx]; if(!it) return;
+  if(val==='toko'){ it.sumber='toko'; it.resellerId=0; }
+  else { it.sumber='reseller'; it.resellerId=Number(val.replace('reseller_','')); }
+  render();
+}
 function ubahQty(id,d){ for(var i=0;i<cart.length;i++){ if(cart[i].id===id){ cart[i].qty+=d; } } cart=cart.filter(function(x){ return x.qty>0; }); render(); }
 function clearCart(){ cart=[]; document.getElementById('namaPembeli').value=''; render(); }
 function setMetode(m){
