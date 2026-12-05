@@ -464,15 +464,19 @@ function hapusRiwayat(id){
   riwayat=riwayat.filter(function(x){return x.id!==id});
   save(); saveSaldo(); pindah('Riwayat Transaksi'); render();
 }
+function isBelumLunas(r){
+  var s=((r.statusKasbon||r.status||r.kasbon||'')+'').toLowerCase();
+  return s.indexOf('belum')!==-1;
+}
 function bersihkanRiwayatLunas(){
   var jmlLunas=0; var jmlBelum=0;
-  for(var i=0;i<riwayat.length;i++){ if(riwayat[i].statusKasbon==='belum') jmlBelum++; else jmlLunas++; }
+  for(var i=0;i<riwayat.length;i++){ if(isBelumLunas(riwayat[i])) jmlBelum++; else jmlLunas++; }
   if(jmlLunas===0) return alert('Gak ada transaksi Lunas yang bisa dibersihkan.');
   if(!confirm('Bersihkan '+jmlLunas+' transaksi LUNAS? Stok & Saldo TIDAK akan berubah. Yang Belum Lunas ('+jmlBelum+' transaksi) TIDAK ikut kehapus. Lanjut?')) return;
-  riwayat=riwayat.filter(function(r){ return r.statusKasbon==='belum'; });
+  riwayat=riwayat.filter(function(r){ return isBelumLunas(r); });
   saveRiwayat(); pindah('Riwayat Transaksi');
   alert('Berhasil! '+jmlLunas+' riwayat Lunas sudah dibersihkan.\nStok & Saldo TIDAK berubah.\nSisa '+jmlBelum+' transaksi Belum Lunas masih aman.');
-}  
+}
 function buatHTMLRiwayat(list){
   if(!list.length) return '<p style="color:#888">Belum ada transaksi</p>';
   var out='';
