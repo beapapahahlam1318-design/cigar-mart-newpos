@@ -758,7 +758,8 @@ function pindah(nama){
   if(nama==='Riwayat Transaksi'){
   var listRiw=getRiwayatTersaring();
   var filterHtml='<div class="box"><b>🔍 Filter Riwayat</b><label style="margin-top:8px">Tanggal</label><input type="date" id="fRiwTgl" value="'+fRiwTgl+'"><label>Nama Pembeli</label><input id="fRiwNama" placeholder="cth: Ginanjar / Rijal" value="'+fRiwNama+'"><label>Item Produk</label><input id="fRiwItem" placeholder="cth: MARBOL / ESTE" value="'+fRiwItem+'"><label>Metode Bayar</label><select id="fRiwMetode"><option value="semua" '+(fRiwMetode==='semua'?'selected':'')+'>Semua Metode</option><option value="Cash" '+(fRiwMetode==='Cash'?'selected':'')+'>Cash</option><option value="QR" '+(fRiwMetode==='QR'?'selected':'')+'>QR</option><option value="Kasbon" '+(fRiwMetode==='Kasbon'?'selected':'')+'>Kasbon</option></select><button class="btn btn-dark" onclick="setFilterRiwayat()">TAMPILKAN FILTER</button><button class="btn" style="background:#eee;margin-top:8px" onclick="resetFilterRiwayat()">Reset Filter</button><small style="color:#888">Ketemu: '+listRiw.length+' dari '+riwayat.length+' transaksi</small></div>';
-  isi=filterHtml+buatHTMLRiwayat(listRiw);
+  var bersihHtml='<div class="box" style="background:#fff7e6;border:1px solid #ffd27a"><b>🧹 Bersih-bersih Riwayat</b><small style="color:#666">Hapus catatan yang sudah LUNAS saja biar gak numpuk. Stok & Saldo TIDAK berubah. Yang Kasbon Belum Lunas aman, gak ikut kehapus.</small><button class="btn" style="background:#ff9800;margin-top:8px" onclick="bersihkanRiwayatLunas()">BERSIHKAN RIWAYAT LUNAS</button></div>';
+isi=filterHtml+bersihHtml+buatHTMLRiwayat(listRiw);
 }
   if(nama==='Kasbon'){
     var list=riwayat.filter(function(r){ return r.metode.indexOf('Kasbon')>=0; });
