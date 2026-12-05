@@ -253,6 +253,11 @@ function kompresFile(file,callback){
 function previewFoto(input){ var f=input.files[0]; if(!f) return; document.getElementById('infoFoto').innerText='Awal: '+(f.size/1024).toFixed(0)+' KB - dikompres...'; kompresFile(f,function(h,fa,ub){ document.getElementById('pFoto').value=h; var p=document.getElementById('previewImg'); p.src=h; p.style.display='block'; document.getElementById('infoFoto').innerText='Berhasil! '+(fa.size/1024).toFixed(0)+' KB jadi '+ub+' KB'; }); }
 function previewFotoEdit(input){ var f=input.files[0]; if(!f) return; kompresFile(f,function(h,fa,ub){ document.getElementById('eFoto').value=h; var p=document.getElementById('previewImgEdit'); p.src=h; p.style.display='block'; document.getElementById('infoFotoEdit').innerText='Berhasil! '+(fa.size/1024).toFixed(0)+' KB jadi '+ub+' KB'; }); }
 function findProduk(id){ for(var i=0;i<produk.length;i++){ if(produk[i].id===id) return produk[i]; } return null; }
+function getStokReseller(pid){
+  var t=0;
+  for(var i=0;i<resellerList.length;i++){ if(resellerList[i].produkId===pid) t+=Number(resellerList[i].qty||0); }
+  return t;
+}  
 function findProdukByNama(nama){ for(var i=0;i<produk.length;i++){ if(produk[i].nama===nama) return produk[i]; } return null; }
 function getDibayar(r){ if(r.dibayar!=null) return r.dibayar; if(r.status==='Lunas') return r.total; return 0; }
 function getSisa(r){ return Math.max(0,r.total-getDibayar(r)); }
@@ -324,7 +329,7 @@ function render(){
   var produkKasir=produk.filter(function(p){ return p.tampil!==false; });
   document.getElementById('jmlProdukKasir').innerText=produkKasir.length+' Produk';
   var emptyBox=document.getElementById('emptyBox'); if(produkKasir.length===0){ emptyBox.style.display='block'; } else { emptyBox.style.display='none'; }
-  var html=''; for(var i=0;i<produkKasir.length;i++){ var p=produkKasir[i]; var fotoHtml=p.foto?'<img src="'+p.foto+'">':'<div style="height:130px;background:linear-gradient(135deg,#fde68a,#f59e0b);display:flex;align-items:center;justify-content:center;font-size:50px">🥤</div>'; html+='<div class="card">'+fotoHtml+'<div class="in"><button class="plus" onclick="addCart('+p.id+')">+</button><b>'+p.nama+'</b><small>'+p.kat+' - Stok '+p.stok+'</small><div class="price">'+rp(p.harga)+'</div></div></div>'; }
+  var html=''; for(var i=0;i<produkKasir.length;i++){ var p=produkKasir[i]; var fotoHtml=p.foto?'<img src="'+p.foto+'">':'<div style="height:130px;background:linear-gradient(135deg,#fde68a,#f59e0b);display:flex;align-items:center;justify-content:center;font-size:50px">🥤</div>'; var rStok=getStokReseller(p.id); var txtStok = rStok>0 ? p.kat+' - Stok '+p.stok+' + R '+rStok : p.kat+' - Stok '+p.stok; html+='<div class="card">'+fotoHtml+'<div class="in"><button class="plus" onclick="addCart('+p.id+')">+</button><b>'+p.nama+'</b><small>'+txtStok+'</small><div class="price">'+rp(p.harga)+'</div></div></div>'; }
   document.getElementById('listProduk').innerHTML=html;
   var total=0; var jml=0; for(var k=0;k<cart.length;k++){ var pp=findProduk(cart[k].id); if(pp){ total+=cart[k].qty*pp.harga; jml+=cart[k].qty; } }
   document.getElementById('bottomCart').classList.toggle('show',jml>0);
