@@ -536,9 +536,14 @@ function lunasSemuaKasbon(keyrn,metode){
 }
 function bayarSebagianSemuaKasbon(keyrn){
   var j=prompt('Bayar sebagian berapa?'); if(!j) return; j=parseInt(String(j).replace(/\D/g,'')); if(!j) return;
+  var totalBayar=j;
+  var cara=confirm('Bayar sebagian '+rp(totalBayar)+' via Cash? OK = Cash, Cancel = QR')?'Cash':'QR';
   var list=riwayat.filter(function(r){return isKasbonOrang(r,keyrn) && r.status!=='Lunas';});
-  for(var i=0;i<list.length;i++){ if(j<=0) break; var r=list[i]; var sisa=getSisa(r); var bayar=Math.min(sisa,j); r.dibayar=getDibayar(r)+bayar; if(r.dibayar>=r.total) r.status='Lunas'; j-=bayar; }
-  saveData(); render(); pindah('Kasbon');
+  var sisaBayar=totalBayar;
+  for(var i=0;i<list.length;i++){ if(sisaBayar<=0) break; var r=list[i]; var sisa=getSisa(r); var bayar=Math.min(sisa,sisaBayar); r.dibayar=getDibayar(r)+bayar; r.caraLunas=cara; if(r.dibayar>=r.total) r.status='Lunas'; sisaBayar-=bayar; }
+  if(cara==='Cash') saldo.cash+=totalBayar; else saldo.qr+=totalBayar;
+  saveData(); saveSaldo(); render(); pindah('Kasbon');
+  alert('Berhasil! Bayar sebagian '+rp(totalBayar)+' via '+cara+' udah masuk saldo.');
 }
 function tagihSemuaKasbon(keyrn){
   var list=riwayat.filter(function(r){return isKasbonOrang(r,keyrn);});
