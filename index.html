@@ -73,6 +73,7 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #ddd;ma
     <div class="menu-item" onclick="pindah('Kasir')"><span>🧾</span> Kasir</div>
     <div class="menu-item" onclick="pindah('Riwayat Transaksi')"><span>📋</span> Riwayat Transaksi</div>
     <div class="menu-item" onclick="pindah('Kasbon')"><span>📒</span> Daftar Kasbon <span class="badge" id="badgeKasbon">0</span></div>
+    <div class="menu-item" onclick="pindah('Reseller')"><span>🤝</span> Reseller</div>
     <div class="menu-item" onclick="pindah('Laporan')"><span>📊</span> Laporan</div>
     <div class="menu-item" onclick="pindah('Saldo & Bank')"><span>💰</span> Saldo & Bank</div>
     <div class="menu-item" onclick="pindah('Kelola Produk')"><span>⚙️</span> Kelola Produk</div>
@@ -177,7 +178,7 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #ddd;ma
   <h3 id="judulAksiKasbon" style="margin:0 0 12px;text-align:center">Aksi Kasbon</h3>
   <div id="isiAksiKasbon"></div>
   <button class="btn" onclick="closeModal('modalAksiKasbon')" style="background:#eee;margin-top:8px">Tutup</button>
-</div></div>  
+</div></div>
 <script>
 function rp(n){return 'Rp'+Number(n||0).toLocaleString('id-ID')}
 function getProdukDefault(){ return [{id:1,nama:'ANGKER SPLASH MANGGO',harga:15000,stok:99,kat:'Minuman',foto:'',tampil:true},{id:2,nama:'ESTE MELON',harga:15000,stok:99,kat:'Minuman',foto:'',tampil:true}]; }
@@ -189,6 +190,8 @@ let riwayat=[]; try{ riwayat=JSON.parse(localStorage.getItem('cigar_riwayat')||'
 let pelanggan=[]; try{ pelanggan=JSON.parse(localStorage.getItem('cigar_pelanggan')||'[]')||[]; }catch(e){ pelanggan=[]; }
 let restock=[]; try{ restock=JSON.parse(localStorage.getItem('cigar_restock')||'[]')||[]; }catch(e){ restock=[]; }
 function saveRestock(){ localStorage.setItem('cigar_restock',JSON.stringify(restock)); }
+let resellerList=[]; try{ resellerList=JSON.parse(localStorage.getItem('cigar_reseller')||'[]')||[]; }catch(e){ resellerList=[]; }
+function saveReseller(){ localStorage.setItem('cigar_reseller',JSON.stringify(resellerList)); }
 let toko={nama:'Cigar Mart',alamat:'',telp:'',kasir:'Owner',strukAtas:'',strukBawah:'Terima kasih sudah belanja di Cigar Mart!',tampilModal:false,diskon:1000,batasKasbon:0,qr:'',uangLaci:0};
 try{ let t=JSON.parse(localStorage.getItem('cigar_toko')||'null'); if(t) toko=Object.assign(toko,t); }catch(e){}
 let saldo={cash:0,qr:0}; let saldoSudahAda=false;
@@ -659,14 +662,15 @@ function importBackup(input){
       if(data.mutasi) mutasi = data.mutasi;
       if(data.dana) dana = data.dana;
       if(data.restock) restock = data.restock;
-      save(); saveToko(); saveSaldo(); saveRestock();
+      if(data.resellerList) resellerList = data.resellerList;
+      save(); saveToko(); saveSaldo(); saveRestock(); saveReseller();
       alert('Backup berhasil dikembalikan!'); location.reload();
     }catch(err){ alert('File backup rusak / bukan file backup Cigar Mart'); }
   };
   reader.readAsText(f);
 }
 function exportSemua(){
-  var data={toko:toko,produk:produk,riwayat:riwayat,saldo:saldo,banks:banks,mutasi:mutasi,dana:dana,restock:restock,tanggal:new Date().toLocaleString('id-ID')};
+  var data={toko:toko,produk:produk,riwayat:riwayat,saldo:saldo,banks:banks,mutasi:mutasi,dana:dana,restock:restock,resellerList:resellerList,tanggal:new Date().toLocaleString('id-ID')};
   var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}); var url=URL.createObjectURL(blob); var a=document.createElement('a'); a.href=url; a.download='backup-cigar-mart.json'; a.click();
 }
 function exportRiwayatExcel(){
@@ -697,6 +701,13 @@ function pindah(nama){
     if(filterKasbon==='lunas') list=list.filter(function(r){ return r.status==='Lunas'; });
     var totalKasbon=0; var belum=0; for(var i=0;i<riwayat.length;i++){ if(riwayat[i].metode.indexOf('Kasbon')>=0&&riwayat[i].status!=='Lunas'){ totalKasbon+=getSisa(riwayat[i]); belum++; } }
     isi='<div style="background:#fef3c7;padding:14px;border-radius:12px;margin-bottom:14px"><b>Total Kasbon Belum Lunas: '+rp(totalKasbon)+'</b><br><small>'+belum+' orang belum bayar</small></div>'+buatHTMLKasbon(list);
+  }
+  if(nama==='Reseller'){
+    var optP=''; for(var pi=0;pi<produk.length;pi++){ optP+='<option value="'+produk[pi].id+'">'+produk[pi].nama+' - Stok '+produk[pi].stok+'</option>'; }
+    var listHtml='';
+    if(!resellerList.length) listHtml='<p style="color:#888">Belum ada stok dikasih ke reseller.</p>';
+    else { for(var ri2=0;ri2<resellerList.length;ri2++){ var rs=resellerList[ri2]; listHtml+='<div style="padding:10px 0;border-bottom:1px solid #eee"><div style="display:flex;justify-content:space-between"><b>'+rs.namaReseller+' - '+rs.nama+'</b><b>'+rs.qty+' pcs</b></div><small style="color:#888">'+rs.tanggal+'</small><br><button onclick="kembalikanReseller('+rs.id+')" style="border:none;background:#dcfce7;color:#166534;padding:6px 10px;border-radius:8px;font-size:12px;margin-top:6px">↩️ Balikin ke Stok</button></div>'; } }
+    isi='<div class="box"><h3 style="margin:0 0 10px">🤝 Kasih Stok ke Reseller</h3><p style="font-size:12px;color:#888;margin:0 0 10px">Stok yang dikasih ke sini langsung ngurangin Stok di Kelola Produk. Gak ngaruh ke Saldo / Kasbon / Laporan.</p><label>Nama Reseller</label><input id="rNamaReseller" placeholder="cth: Aep"><label>Produk</label><select id="rProdukReseller">'+optP+'</select><label>Jumlah Dikasih (pcs)</label><input id="rQtyReseller" type="number" value="1" min="1"><button class="btn btn-green" onclick="kasihReseller()">KASIH STOK</button></div><div class="box"><b>📋 Stok di Reseller</b><div style="margin-top:8px">'+listHtml+'</div></div>';
   }
   if(nama==='Laporan'){
     var omzet=0, omzetCash=0, omzetQR=0, omzetKasbon=0, jmlHari=0, totalModal=0, totalLaba=0;
@@ -810,6 +821,27 @@ function hapusRestock(id){
   dana=dana.filter(function(d){ return !(d.keterangan && d.keterangan.indexOf('Restock: '+r.nama+' x'+r.qty)>=0 && d.nominal===r.total); });
   restock=restock.filter(function(x){ return x.id!==id; });
   save(); saveSaldo(); saveRestock(); render(); pindah('Stock & Restock');
+}
+function kasihReseller(){
+  var namaRes=document.getElementById('rNamaReseller').value.trim();
+  var prodId=Number(document.getElementById('rProdukReseller').value);
+  var qty=Number(document.getElementById('rQtyReseller').value||0);
+  if(!namaRes) return alert('Isi nama reseller dulu');
+  if(!qty||qty<=0) return alert('Isi jumlah dulu');
+  var pp=findProduk(prodId); if(!pp) return alert('Produk tidak ketemu');
+  if(pp.stok<qty) return alert('Stok '+pp.nama+' tinggal '+pp.stok+', mau kasih '+qty+'?');
+  pp.stok-=qty;
+  resellerList.unshift({id:Date.now(),namaReseller:namaRes,nama:pp.nama,produkId:pp.id,qty:qty,tanggal:new Date().toLocaleString('id-ID')});
+  save(); saveReseller(); render(); pindah('Reseller');
+  alert('Berhasil! '+pp.nama+' x'+qty+' dikasih ke '+namaRes+'. Stok sekarang tinggal '+pp.stok);
+}
+function kembalikanReseller(id){
+  var rs=null; for(var i=0;i<resellerList.length;i++) if(resellerList[i].id===id) rs=resellerList[i];
+  if(!rs) return;
+  if(!confirm('Balikin '+rs.nama+' x'+rs.qty+' dari '+rs.namaReseller+' ke Stok?')) return;
+  var pp=findProduk(rs.produkId); if(pp) pp.stok+=rs.qty;
+  resellerList=resellerList.filter(function(x){return x.id!==id});
+  save(); saveReseller(); render(); pindah('Reseller');
 }
 function tambahPelanggan(){ var n=document.getElementById('namaPel').value; if(!n) return; pelanggan.push(n); localStorage.setItem('cigar_pelanggan',JSON.stringify(pelanggan)); pindah('Pelanggan'); }
 function exportLaporan(){
