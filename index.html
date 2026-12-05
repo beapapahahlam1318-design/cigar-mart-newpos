@@ -404,7 +404,19 @@ function bayar(){
     var totalKasbonOrang=0; for(var bi=0;bi<riwayat.length;bi++){ if(riwayat[bi].nama===namaPelanggan&&riwayat[bi].metode.indexOf('Kasbon')>=0&&riwayat[bi].status!=='Lunas') totalKasbonOrang+=getSisa(riwayat[bi]); }
     if(totalKasbonOrang+totalAkhir>Number(toko.batasKasbon)) return alert('Kasbon melebihi batas! Batas: '+rp(toko.batasKasbon)+', Sisa kasbon '+namaPelanggan+': '+rp(totalKasbonOrang));
   }
-  for(var s=0;s<cart.length;s++){var pp2=findProduk(cart[s].id);if(pp2){pp2.stok=Math.max(0,(pp2.stok||0)-cart[s].qty);}}
+  for(var s=0;s<cart.length;s++){
+  var itC=cart[s]; var pp2=findProduk(itC.id); if(!pp2) continue;
+  if(itC.sumber==='reseller'&&itC.resellerId){
+    var rs2=null; for(var rsi=0;rsi<resellerList.length;rsi++) if(resellerList[rsi].id===itC.resellerId) rs2=resellerList[rsi];
+    if(!rs2) return alert('Stok reseller tidak ketemu untuk '+pp2.nama);
+    if(rs2.qty<itC.qty) return alert('Stok reseller '+rs2.namaReseller+' untuk '+pp2.nama+' tinggal '+rs2.qty+', mau jual '+itC.qty);
+    rs2.qty-=itC.qty;
+    if(rs2.qty<=0) resellerList=resellerList.filter(function(x){return x.id!==itC.resellerId});
+    saveReseller();
+  } else {
+    pp2.stok=Math.max(0,(pp2.stok||0)-itC.qty);
+  }
+  }
   var struk={id:Date.now(),items:cart.map(function(c){var pp=findProduk(c.id);return{nama:pp?pp.nama:'?',qty:c.qty,harga:pp?pp.harga:0,subtotal:(pp?pp.harga:0)*c.qty}}),total:totalAkhir,diskon:diskon,bayar:totalAkhir,kembalian:0,metode:metode,nama:namaPelanggan,penjual:toko.kasir||'Owner',tanggal:getTanggalJualan().toLocaleString('id-ID'),tanggalSaja:getTanggalJualan().toLocaleDateString('id-ID'),kasbon:metode=='Kasbon',status:metode=='Kasbon'?'Belum Lunas':'Lunas',dibayar:metode=='Kasbon'?0:totalAkhir,sisa:metode=='Kasbon'?totalAkhir:0};
   if(metode==='Cash') saldo.cash+=totalAkhir;
   if(metode==='QR') saldo.qr+=totalAkhir;
