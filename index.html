@@ -474,7 +474,7 @@ function bersihkanRiwayatLunas(){
   if(jmlLunas===0) return alert('Gak ada transaksi Lunas yang bisa dibersihkan.');
   if(!confirm('Bersihkan '+jmlLunas+' transaksi LUNAS? Stok & Saldo TIDAK akan berubah. Yang Belum Lunas ('+jmlBelum+' transaksi) TIDAK ikut kehapus. Lanjut?')) return;
   riwayat=riwayat.filter(function(r){ return isBelumLunas(r); });
-  saveRiwayat(); pindah('Riwayat Transaksi');
+  save(); saveSaldo(); pindah('Riwayat Transaksi'); render();
   alert('Berhasil! '+jmlLunas+' riwayat Lunas sudah dibersihkan.\nStok & Saldo TIDAK berubah.\nSisa '+jmlBelum+' transaksi Belum Lunas masih aman.');
 }
 function buatHTMLRiwayat(list){
