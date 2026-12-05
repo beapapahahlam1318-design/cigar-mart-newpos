@@ -451,7 +451,7 @@ function hapusRiwayat(id){
   var r=null; for(var i=0;i<riwayat.length;i++) if(riwayat[i].id===id) r=riwayat[i];
   if(!r) return;
   if(!confirm('Hapus riwayat ini? Saldo & stok akan dikembalikan.')) return;
-  if(r.items){ for(var j=0;j<r.items.length;j++){ var pp=findProdukByNama(r.items[j].nama); if(pp) pp.stok=(pp.stok||0)+r.items[j].qty; } }
+  if(r.items){ for(var j=0;j<r.items.length;j++){ var itH=r.items[j]; var namaBersih=itH.namaAsli||String(itH.nama||'').replace(/\s*\(R - .*?\)\s*$/,''); var pp=findProdukByNama(namaBersih); if(!pp) pp=findProdukByNama(itH.nama); if(!pp) continue; if(itH.sumber==='reseller' || String(itH.nama||'').indexOf('(R -')>=0){ var rsH=null; if(itH.resellerId){ for(var rhi=0;rhi<resellerList.length;rhi++) if(resellerList[rhi].id===itH.resellerId) rsH=resellerList[rhi]; } if(rsH){ rsH.qty+=itH.qty; } else { var nmRes=itH.namaReseller||''; if(!nmRes){ var m=String(itH.nama||'').match(/\(R - (.*?)\)/); if(m) nmRes=m[1]; } resellerList.unshift({id:itH.resellerId||Date.now()+j,namaReseller:nmRes||'Reseller',nama:namaBersih,produkId:pp.id,qty:itH.qty,tanggal:new Date().toLocaleString('id-ID')}); } saveReseller(); } else { pp.stok=(pp.stok||0)+itH.qty; } } }
   if(r.metode==='Cash') saldo.cash-=r.total;
   else if(r.metode==='QR') saldo.qr-=r.total;
   else if(r.metode.indexOf('Kasbon')>=0){
