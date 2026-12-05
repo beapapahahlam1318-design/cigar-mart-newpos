@@ -475,6 +475,35 @@ function buatHTMLRiwayat(list){
   return out;
 }
 let filterKasbon='belum';
+let fRiwTgl=''; let fRiwNama=''; let fRiwItem=''; let fRiwMetode='semua';
+function setFilterRiwayat(){
+  fRiwTgl=document.getElementById('fRiwTgl')?document.getElementById('fRiwTgl').value:'';
+  fRiwNama=document.getElementById('fRiwNama')?document.getElementById('fRiwNama').value.toLowerCase():'';
+  fRiwItem=document.getElementById('fRiwItem')?document.getElementById('fRiwItem').value.toLowerCase():'';
+  fRiwMetode=document.getElementById('fRiwMetode')?document.getElementById('fRiwMetode').value:'semua';
+  pindah('Riwayat Transaksi');
+}
+function resetFilterRiwayat(){ fRiwTgl=''; fRiwNama=''; fRiwItem=''; fRiwMetode='semua'; pindah('Riwayat Transaksi'); }
+function getRiwayatTersaring(){
+  return riwayat.filter(function(r){
+    if(fRiwTgl){
+      var parts=fRiwTgl.split('-'); var target=new Date(Number(parts[0]),Number(parts[1])-1,Number(parts[2]));
+      var tglR=r.tanggalSaja||(r.tanggal?String(r.tanggal).split(',')[0]:'');
+      var pT=String(tglR).split('/'); var dR=new Date(Number(pT[2]),Number(pT[1])-1,Number(pT[0]));
+      if(dR.toDateString()!==target.toDateString()) return false;
+    }
+    if(fRiwNama && String(r.nama||'').toLowerCase().indexOf(fRiwNama)<0) return false;
+    if(fRiwItem){
+      var ada=false; (r.items||[]).forEach(function(it){ if(String(it.nama||'').toLowerCase().indexOf(fRiwItem)>=0) ada=true; });
+      if(!ada) return false;
+    }
+    if(fRiwMetode!=='semua'){
+      if(fRiwMetode==='Kasbon' && String(r.metode||'').indexOf('Kasbon')<0) return false;
+      if(fRiwMetode!=='Kasbon' && r.metode!==fRiwMetode) return false;
+    }
+    return true;
+  });
+}  
 function setFilterKasbon(f){ filterKasbon=f; pindah('Kasbon'); }
 function buatHTMLKasbon(list){
   var gabung={}; var order=[];
