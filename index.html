@@ -398,8 +398,8 @@ function bayar(){
   var diskon=pakai?jml*(toko.diskon||1000):0;
   var totalAkhir=Math.max(0,total-diskon);
   var namaInput=document.getElementById('namaPembeli').value.trim();
-  if(metode=='Kasbon'&&!namaInput) return alert('Isi nama untuk kasbon');
-  var namaPelanggan=metode=='Kasbon'?namaInput:'-';
+if(!namaInput) return alert('Isi nama pembeli dulu Aa');
+var namaPelanggan=namaInput;
   if(metode=='Kasbon'&&toko.batasKasbon>0){
     var totalKasbonOrang=0; for(var bi=0;bi<riwayat.length;bi++){ if(riwayat[bi].nama===namaPelanggan&&riwayat[bi].metode.indexOf('Kasbon')>=0&&riwayat[bi].status!=='Lunas') totalKasbonOrang+=getSisa(riwayat[bi]); }
     if(totalKasbonOrang+totalAkhir>Number(toko.batasKasbon)) return alert('Kasbon melebihi batas! Batas: '+rp(toko.batasKasbon)+', Sisa kasbon '+namaPelanggan+': '+rp(totalKasbonOrang));
