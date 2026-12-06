@@ -484,6 +484,8 @@ function buatHTMLRiwayat(list){
   var warnaGaris=['#22c55e','#3b82f6','#eab308'];
   for(var i=0;i<list.length;i++){
     var r=list[i]; var isKasbon=r.metode.indexOf('Kasbon')>=0;
+    var r=list[i]; var isKasbon=r.metode.indexOf('Kasbon')>=0;
+if(!r.nama || r.nama==='-') r.nama='Tanpa Nama';
     var statusTxt=r.status||'Lunas';
     var warnaStatus=(isKasbon&&r.status!=='Lunas')?'color:#b45309':(r.metode==='QR'?'color:#1e40af':'color:#166534');
     var itemsHtml='';
