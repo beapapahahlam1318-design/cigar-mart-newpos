@@ -354,9 +354,9 @@ function setMetode(m){
   var btns=document.querySelectorAll('.pay3 button'); for(var i=0;i<btns.length;i++) btns[i].classList.remove('active');
   document.getElementById(m==='Cash'?'btnCash':m==='QR'?'btnQR':'btnKasbon').classList.add('active');
   var isKasbon=m==='Kasbon';
-  var areaNama=document.getElementById('areaNamaPembeli');
-  if(areaNama) areaNama.style.display=isKasbon?'block':'none';
-  document.getElementById('wajibNama').style.display=isKasbon?'inline':'none';
+var areaNama=document.getElementById('areaNamaPembeli');
+if(areaNama) areaNama.style.display='block';
+document.getElementById('wajibNama').style.display='inline';
   document.getElementById('areaKasbon').style.display=isKasbon?'block':'none';
   document.getElementById('areaDiskon').style.display=isKasbon?'none':'block';
   var areaQR=document.getElementById('areaQRBayar');
