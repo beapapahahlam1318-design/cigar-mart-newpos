@@ -256,7 +256,7 @@ function getStokReseller(pid){
   var t=0;
   for(var i=0;i<resellerList.length;i++){ if(resellerList[i].produkId===pid) t+=Number(resellerList[i].qty||0); }
   return t;
-}  
+}
 function findProdukByNama(nama){ for(var i=0;i<produk.length;i++){ if(produk[i].nama===nama) return produk[i]; } return null; }
 function getDibayar(r){ if(r.dibayar!=null) return r.dibayar; if(r.status==='Lunas') return r.total; return 0; }
 function getSisa(r){ return Math.max(0,r.total-getDibayar(r)); }
@@ -467,22 +467,23 @@ function isBelumLunas(r){
   var s=((r.statusKasbon||r.status||r.kasbon||'')+'').toLowerCase();
   return s.indexOf('belum')!==-1;
 }
+/* === PART 1 - FIX BERSIHKAN === */
 function bersihkanRiwayatLunas(){
   var jmlLunas=0; var jmlBelum=0;
   for(var i=0;i<riwayat.length;i++){ if(isBelumLunas(riwayat[i])) jmlBelum++; else jmlLunas++; }
   if(jmlLunas===0) return alert('Gak ada transaksi Lunas yang bisa dibersihkan.');
-  if(!confirm('Bersihkan '+jmlLunas+' transaksi LUNAS? Stok & Saldo TIDAK akan berubah. Yang Belum Lunas ('+jmlBelum+' transaksi) TIDAK ikut kehapus. Lanjut?')) return;
-  riwayat=riwayat.filter(function(r){ return isBelumLunas(r); });
+  if(!confirm('Bersihkan '+jmlLunas+' transaksi LUNAS dari tampilan Riwayat? Saldo, Stok & Laporan TIDAK akan berubah. Yang Belum Lunas ('+jmlBelum+' transaksi) tetap tampil. Lanjut?')) return;
+  for(var i=0;i<riwayat.length;i++){ if(!isBelumLunas(riwayat[i])) riwayat[i].sembunyiRiwayat=true; }
   save(); saveSaldo(); pindah('Riwayat Transaksi'); render();
-  alert('Berhasil! '+jmlLunas+' riwayat Lunas sudah dibersihkan.\nStok & Saldo TIDAK berubah.\nSisa '+jmlBelum+' transaksi Belum Lunas masih aman.');
+  alert('Berhasil! '+jmlLunas+' riwayat Lunas sudah disembunyikan dari Riwayat.\nSaldo, Stok & Laporan TIDAK berubah.');
 }
 function buatHTMLRiwayat(list){
+  list = list.filter(function(r){ return !r.sembunyiRiwayat; });
   if(!list.length) return '<p style="color:#888">Belum ada transaksi</p>';
   var out='';
   var warnaKartu=['#ffffff','#f0fdf4','#eff6ff'];
   var warnaGaris=['#22c55e','#3b82f6','#eab308'];
   for(var i=0;i<list.length;i++){
-    var r=list[i]; var isKasbon=r.metode.indexOf('Kasbon')>=0;
     var r=list[i]; var isKasbon=r.metode.indexOf('Kasbon')>=0;
 if(!r.nama || r.nama==='-') r.nama='Tanpa Nama';
     var statusTxt=r.status||'Lunas';
@@ -518,6 +519,7 @@ function setFilterRiwayat(){
 function resetFilterRiwayat(){ fRiwTgl=''; fRiwNama=''; fRiwItem=''; fRiwMetode='semua'; pindah('Riwayat Transaksi'); }
 function getRiwayatTersaring(){
   return riwayat.filter(function(r){
+    if(r.sembunyiRiwayat) return false;
     if(fRiwTgl){
       var parts=fRiwTgl.split('-'); var target=new Date(Number(parts[0]),Number(parts[1])-1,Number(parts[2]));
       var tglR=r.tanggalSaja||(r.tanggal?String(r.tanggal).split(',')[0]:'');
@@ -525,8 +527,7 @@ function getRiwayatTersaring(){
       if(dR.toDateString()!==target.toDateString()) return false;
     }
     if(fRiwNama && String(r.nama||'').toLowerCase().indexOf(fRiwNama)<0) return false;
-    if(fRiwItem){
-      var ada=false; (r.items||[]).forEach(function(it){ if(String(it.nama||'').toLowerCase().indexOf(fRiwItem)>=0) ada=true; });
+    if(fRiwItem){var ada=false; (r.items||[]).forEach(function(it){ if(String(it.nama||'').toLowerCase().indexOf(fRiwItem)>=0) ada=true; });
       if(!ada) return false;
     }
     if(fRiwMetode!=='semua'){
@@ -535,7 +536,7 @@ function getRiwayatTersaring(){
     }
     return true;
   });
-}  
+}
 function setFilterKasbon(f){ filterKasbon=f; pindah('Kasbon'); }
 function buatHTMLKasbon(list){
   var gabung={}; var order=[];
@@ -791,7 +792,8 @@ isi=filterHtml+bersihHtml+buatHTMLRiwayat(listRiw);
         if(r.metode==='QR') omzetQR+=r.total;
         if(r.metode.indexOf('Kasbon')>=0) omzetKasbon+=r.total;
         if(r.status!=='Lunas'&&r.metode.indexOf('Kasbon')>=0) kasbonBelumLap+=getSisa(r);
-        if(r.items){ for(var j=0;j<r.items.length;j++){ var it=r.items[j]; if(!terlaris[it.nama]) terlaris[it.nama]={qty:0,total:0}; terlaris[it.nama].qty+=it.qty; terlaris[it.nama].total+=it.subtotal||it.harga*it.qty; var pp=findProdukByNama(it.nama); var modal=(pp?pp.modal||0:0); totalModal+=modal*it.qty; totalLaba+=(it.harga-modal)*it.qty; } }
+        /* === PART 2 - FIX TERLARIS === */
+        if(r.items){ for(var j=0;j<r.items.length;j++){ var it=r.items[j]; var namaBersih=it.namaAsli||String(it.nama||'').replace(/\s*\(R - .*?\)\s*$/,''); if(!terlaris[namaBersih]) terlaris[namaBersih]={qty:0,total:0}; terlaris[namaBersih].qty+=it.qty; terlaris[namaBersih].total+=it.subtotal||it.harga*it.qty; var pp=findProdukByNama(namaBersih); var modal=(pp?pp.modal||0:0); totalModal+=modal*it.qty; totalLaba+=(it.harga-modal)*it.qty; } }
       }
     }
     var danaMasuk=0, danaKeluar=0;
@@ -799,7 +801,7 @@ isi=filterHtml+bersihHtml+buatHTMLRiwayat(listRiw);
     var labaBersih=totalLaba;
     var labelFilter=laporanFilter==='hari'?'Hari Ini':laporanFilter==='kemarin'?'Kemarin':laporanFilter==='7hari'?'7 Hari Terakhir':laporanFilter==='semua'?'Semua':'Tanggal '+laporanTanggalManual;
     var terlarisHtml=''; var keys=Object.keys(terlaris); keys.sort(function(a,b){ return terlaris[b].qty-terlaris[a].qty; });
-    if(!keys.length) terlarisHtml='<p style="color:#888">Belum ada penjualan di periode ini</p>'; else { for(var ti=0;ti<Math.min(5,keys.length);ti++){ var k=keys[ti]; terlarisHtml+='<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee"><span><b>'+k+'</b><br><small>'+terlaris[k].qty+' pcs terjual</small></span><b>'+rp(terlaris[k].total)+'</b></div>'; } }
+    if(!keys.length) terlarisHtml='<p style="color:#888">Belum ada penjualan di periode ini</p>'; else { for(var ti=0;ti<Math.min(5,keys.length);ti++){ var k=keys[ti]; terlarisHtml+='<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee"><span><b>'+k+'</b><br><small>'+terlaris[k].qty+' bungkus terjual</small></span><b>'+rp(terlaris[k].total)+'</b></div>'; } }
     isi='<div class="box"><b>Filter Laporan: '+labelFilter+'</b><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"><button class="filter-btn '+(laporanFilter==='hari'?'active':'')+'" onclick="setLaporanFilter(\'hari\')">Hari Ini</button><button class="filter-btn '+(laporanFilter==='kemarin'?'active':'')+'" onclick="setLaporanFilter(\'kemarin\')">Kemarin</button><button class="filter-btn '+(laporanFilter==='7hari'?'active':'')+'" onclick="setLaporanFilter(\'7hari\')">7 Hari</button><button class="filter-btn '+(laporanFilter==='semua'?'active':'')+'" onclick="setLaporanFilter(\'semua\')">Semua</button></div><input type="date" id="lapTanggal" value="'+laporanTanggalManual+'" onchange="setLaporanTanggal()" style="margin-top:10px"></div><div class="lap-grid"><div class="lap-card" style="background:#ede9fe"><small>Omzet Jualan</small><br><b style="font-size:18px">'+rp(omzet)+'</b><br><small>'+jmlHari+' transaksi</small></div><div class="lap-card" style="background:#dcfce7"><small>Dana Masuk</small><br><b style="font-size:18px;color:#16a34a">'+rp(danaMasuk)+'</b></div><div class="lap-card" style="background:#fee2e2"><small>Dana Keluar</small><br><b style="font-size:18px;color:#dc2626">'+rp(danaKeluar)+'</b></div><div class="lap-card" style="background:#fef3c7"><small>Untung</small><br><b style="font-size:18px">'+rp(labaBersih)+'</b><br><small>(Harga Jual - Modal) x Terjual</small></div></div><div class="box" style="margin-top:12px"><b>Omzet Per Metode</b><div style="margin-top:8px">Cash: '+rp(omzetCash)+'<br>QR: '+rp(omzetQR)+'<br>Kasbon: '+rp(omzetKasbon)+'</div></div><div class="box"><b>🏆 Produk Terlaris</b><div style="margin-top:8px">'+terlarisHtml+'</div></div><div class="box"><b>Kasbon & Saldo</b><br>Kasbon belum lunas (periode ini): <b style="color:#dc2626">'+rp(kasbonBelumLap)+'</b><br>Saldo Cash: '+rp(saldo.cash)+'<br>Saldo QR: '+rp(saldo.qr)+'<br>Total Semua Saldo: <b>'+rp(totalSemuaSaldo())+'</b></div><button class="btn btn-dark" onclick="exportLaporan()">Export Laporan</button>';
   }
   if(nama==='Saldo & Bank'){
