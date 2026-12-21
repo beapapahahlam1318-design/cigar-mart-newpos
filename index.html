@@ -214,6 +214,18 @@ function resetSaldoDanHitungUlang(){
   alert('Saldo sudah di-reset jadi 0');
   location.reload();
 }
+/* === BARU - RESET SALDO SAJA (tidak hapus riwayat/produk/dll) === */
+function resetSaldoSaja(){
+  var cek=prompt('RESET SALDO SAJA\n\nIni hanya bikin Cash, QR & semua Bank jadi Rp 0.\n\nRiwayat, Produk, Kasbon, Reseller, Restock, Dana & Mutasi TIDAK akan dihapus.\n\nKetik RESET untuk lanjut:');
+  if(!cek || cek.trim().toUpperCase()!=='RESET') return alert('Dibatalkan. Ketik RESET dengan benar kalau mau reset saldo.');
+  if(!confirm('Yakin reset saldo jadi 0 semua?\nCash, QR & Bank akan jadi 0.')) return;
+  saldo={cash:0,qr:0};
+  banks.forEach(function(b){ b.saldo=0; });
+  saveSaldo();
+  render();
+  pindah('Saldo & Bank');
+  alert('Berhasil! Saldo Cash, QR & Bank sudah jadi Rp 0.\nRiwayat & Produk TIDAK dihapus.');
+}
 let metode='Cash';
 let tanggalPilihan=null;
 try{ let savedTgl=localStorage.getItem('cigar_tanggal_manual'); if(savedTgl){ tanggalPilihan=new Date(savedTgl+'T12:00:00'); } }catch(e){}
@@ -356,7 +368,7 @@ function setMetode(m){
 var areaNama=document.getElementById('areaNamaPembeli');
 if(areaNama) areaNama.style.display='block';
 document.getElementById('wajibNama').style.display='inline';
-  document.getElementById('areaKasbon').style.display=isKasbon?'block':'none';
+document.getElementById('areaKasbon').style.display=isKasbon?'block':'none';
   document.getElementById('areaDiskon').style.display=isKasbon?'none':'block';
   var areaQR=document.getElementById('areaQRBayar');
   if(m==='QR'&&toko.qr){ areaQR.style.display='block'; document.getElementById('imgQRBayar').src=toko.qr; document.getElementById('namaQRBayar').innerText=toko.nama+' - '+(toko.telp||''); } else { areaQR.style.display='none'; }
@@ -467,7 +479,6 @@ function isBelumLunas(r){
   var s=((r.statusKasbon||r.status||r.kasbon||'')+'').toLowerCase();
   return s.indexOf('belum')!==-1;
 }
-/* === PART 1 - FIX BERSIHKAN === */
 function bersihkanRiwayatLunas(){
   var jmlLunas=0; var jmlBelum=0;
   for(var i=0;i<riwayat.length;i++){ if(isBelumLunas(riwayat[i])) jmlBelum++; else jmlLunas++; }
@@ -751,7 +762,7 @@ function exportRiwayatExcel(){
   });
   var csv = baris.map(function(r){ return r.map(function(c){ return '"'+String(c).replace(/"/g,'""')+'"'; }).join(','); }).join('\n');
   var blob = new Blob(["\ufeff"+csv], {type:'text/csv'});
-  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'riwayat-cigar-mart.csv'; a.click();
+var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'riwayat-cigar-mart.csv'; a.click();
 }
 let tampilRiwayatSaldo=true;
 function toggleRiwayatSaldo(){ tampilRiwayatSaldo=!tampilRiwayatSaldo; pindah('Saldo & Bank'); }
@@ -818,7 +829,7 @@ isi=filterHtml+bersihHtml+buatHTMLRiwayat(listRiw);
     for(var mi2=0;mi2<mutasi.length;mi2++){ allRiwayat.push({tipe:'pindah',html:'<div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #eee"><span><b>⇄ Pindah '+rp(mutasi[mi2].nominal)+'</b><br><small>'+mutasi[mi2].dari+' → '+mutasi[mi2].ke+'<br>'+mutasi[mi2].tanggal+'</small></span></div>'}); }
     var filtered=allRiwayat.filter(function(x){ if(saldoTab==='semua') return true; if(saldoTab==='masuk') return x.tipe==='masuk'; if(saldoTab==='keluar') return x.tipe==='keluar'; if(saldoTab==='pindah') return x.tipe==='pindah'; return true; });
     if(!filtered.length) riwayatHtml='<p style="color:#888;font-size:13px">Belum ada riwayat</p>'; else { for(var fi=0;fi<filtered.length;fi++){ riwayatHtml+=filtered[fi].html; } }
-    isi='<div class="box"><small style="color:#888">Total Semua Saldo</small><br><b style="font-size:24px">'+rp(totalSemuaSaldo())+'</b><div class="saldo-grid" style="margin-top:12px">'+kartu+'</div></div><div class="act-grid"><button class="act-btn" style="background:#dcfce7;color:#166534" onclick="toggleSaldoForm(\'masuk\')">+<br>Dana Masuk</button><button class="act-btn" style="background:#fee2e2;color:#991b1b" onclick="toggleSaldoForm(\'keluar\')">-<br>Dana Keluar</button><button class="act-btn" style="background:#ede9fe;color:#5b21b6" onclick="toggleSaldoForm(\'pindah\')">⇄<br>Pindah Saldo</button></div>'+(formHtml?'<div style="margin-top:12px">'+formHtml+'</div>':'')+'<div class="box" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center"><b>Akun Bank</b><button onclick="toggleBankForm()" style="border:none;background:#ede9fe;color:#5b21b6;padding:6px 12px;border-radius:20px;font-weight:700;font-size:12px">'+(showBankForm?'Tutup':' + Tambah Bank')+'</button></div><div style="margin-top:10px">'+bankListHtml+'</div>'+bankFormHtml+'</div><div class="box"><div style="display:flex;justify-content:space-between;align-items:center"><b>Riwayat</b><button onclick="toggleRiwayatSaldo()" style="border:none;background:#ede9fe;color:#5b21b6;padding:6px 12px;border-radius:20px;font-weight:700;font-size:12px">'+(tampilRiwayatSaldo?'👁️ Sembunyikan':'👁️ Tampilkan')+'</button></div><div class="tab-row" style="margin-top:10px"><button class="tab-btn '+(saldoTab==='semua'?'active':'')+'" onclick="setSaldoTab(\'semua\')">Semua</button><button class="tab-btn '+(saldoTab==='masuk'?'active':'')+'" onclick="setSaldoTab(\'masuk\')">Masuk</button><button class="tab-btn '+(saldoTab==='keluar'?'active':'')+'" onclick="setSaldoTab(\'keluar\')">Keluar</button><button class="tab-btn '+(saldoTab==='pindah'?'active':'')+'" onclick="setSaldoTab(\'pindah\')">Pindah</button></div><div style="margin-top:6px">'+(tampilRiwayatSaldo?riwayatHtml:'<p style="color:#888;font-size:13px">Riwayat disembunyikan. Pencet Tampilkan untuk lihat lagi.</p>')+'</div></div>';
+    isi='<div class="box"><small style="color:#888">Total Semua Saldo</small><br><b style="font-size:24px">'+rp(totalSemuaSaldo())+'</b><div class="saldo-grid" style="margin-top:12px">'+kartu+'</div><button onclick="resetSaldoSaja()" style="width:100%;padding:12px;border:none;border-radius:12px;background:#fee2e2;color:#991b1b;font-weight:800;margin-top:12px;cursor:pointer">⛔ RESET SALDO SAJA (Jadi 0)</button><small style="color:#888;display:block;text-align:center;margin-top:6px">Hanya reset Cash, QR & Bank. Riwayat, Produk, Kasbon TIDAK dihapus.</small></div><div class="act-grid"><button class="act-btn" style="background:#dcfce7;color:#166534" onclick="toggleSaldoForm(\'masuk\')">+<br>Dana Masuk</button><button class="act-btn" style="background:#fee2e2;color:#991b1b" onclick="toggleSaldoForm(\'keluar\')">-<br>Dana Keluar</button><button class="act-btn" style="background:#ede9fe;color:#5b21b6" onclick="toggleSaldoForm(\'pindah\')">⇄<br>Pindah Saldo</button></div>'+(formHtml?'<div style="margin-top:12px">'+formHtml+'</div>':'')+'<div class="box" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center"><b>Akun Bank</b><button onclick="toggleBankForm()" style="border:none;background:#ede9fe;color:#5b21b6;padding:6px 12px;border-radius:20px;font-weight:700;font-size:12px">'+(showBankForm?'Tutup':' + Tambah Bank')+'</button></div><div style="margin-top:10px">'+bankListHtml+'</div>'+bankFormHtml+'</div><div class="box"><div style="display:flex;justify-content:space-between;align-items:center"><b>Riwayat</b><button onclick="toggleRiwayatSaldo()" style="border:none;background:#ede9fe;color:#5b21b6;padding:6px 12px;border-radius:20px;font-weight:700;font-size:12px">'+(tampilRiwayatSaldo?'👁️ Sembunyikan':'👁️ Tampilkan')+'</button></div><div class="tab-row" style="margin-top:10px"><button class="tab-btn '+(saldoTab==='semua'?'active':'')+'" onclick="setSaldoTab(\'semua\')">Semua</button><button class="tab-btn '+(saldoTab==='masuk'?'active':'')+'" onclick="setSaldoTab(\'masuk\')">Masuk</button><button class="tab-btn '+(saldoTab==='keluar'?'active':'')+'" onclick="setSaldoTab(\'keluar\')">Keluar</button><button class="tab-btn '+(saldoTab==='pindah'?'active':'')+'" onclick="setSaldoTab(\'pindah\')">Pindah</button></div><div style="margin-top:6px">'+(tampilRiwayatSaldo?riwayatHtml:'<p style="color:#888;font-size:13px">Riwayat disembunyikan. Pencet Tampilkan untuk lihat lagi.</p>')+'</div></div>';
   }
   if(nama==='Kelola Produk'){
     isi='<p>'+produk.length+' Produk</p>';
@@ -928,3 +939,6 @@ try{render();}catch(e){document.body.innerHTML='<h1 style="padding:20px;font-fam
 </script>
 </body>
 </html>
+
+
+
